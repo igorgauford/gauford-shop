@@ -1,0 +1,31 @@
+.bg-color-beige {
+  background-color: #f4e9e1;
+}
+
+.bg__card--orange {
+  background-color: #ce7e2c;
+}
+
+.bg__card--yellow {
+  background-color: #d1925c;
+}
+
+.text--black {
+  color: #1f0800;
+}
+
+.shadow-retro {
+  box-shadow: 8px 8px rgb(31, 8, 0);
+}
+
+.container__border--retro {
+  border: solid 3px rgb(31, 8, 0);
+}
+
+.title-font {
+  font-family: "Yeseva One", cursive;
+}
+
+text-font {
+  font-family: "Source Sans Pro", sans-serif;
+}

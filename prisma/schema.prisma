@@ -1,0 +1,35 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model KakeleCoinProduct {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  amount    Int
+  price     Int
+  iconURL   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+}
+
+model KakeleCoinTransaction {
+  id        Int      @id @default(autoincrement())
+  payment_id String   @unique
+  status    String
+  buyer_nickname     String
+  buyer_server       String
+  buyer_email        String
+  buyer_phone        String
+  product_name       String
+  product_amount    Int
+  product_price     Int
+  createdAt DateTime @default(now())
+}

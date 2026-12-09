@@ -1,0 +1,30 @@
+/* styles.module.css */
+
+.carousel {
+    @apply relative w-[23rem] h-[23rem] perspective-500 transform-style-preser transform;
+  }
+  
+  .card-container {
+    @apply absolute w-full h-full transition-all duration-300 ease-out;
+  }
+  
+  .card {
+    @apply w-full h-full p-8 rounded-lg text-gray-400 text-justify transition-all duration-300 ease-out;
+  }
+  
+  .card h2 {
+    @apply text-center text-2xl font-bold mb-4 text-black transition-all duration-300 ease-out;
+  }
+  
+  .nav {
+    @apply text-white text-5xl absolute flex items-center justify-center top-1/2 z-20 cursor-pointer select-none bg-transparent border-none;
+  }
+  
+  .nav.left {
+    @apply transform -translate-x-full -translate-y-1/2;
+  }
+  
+  .nav.right {
+    @apply right-0 transform translate-x-full -translate-y-1/2;
+  }
+  

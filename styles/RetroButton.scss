@@ -1,0 +1,108 @@
+@import url("https://fonts.googleapis.com/css?family=Press+Start+2P");
+
+$border-size: 4px;
+$base-color: #141418;
+$retro-font:
+  "Press Start 2P",
+  -apple-system,
+  BlinkMacSystemFont,
+  "Segoe UI",
+  Roboto,
+  Helvetica,
+  Arial,
+  sans-serif,
+  "Apple Color Emoji",
+  "Segoe UI Emoji",
+  "Segoe UI Symbol";
+$btn-padding: 10px 12px;
+$btn-margin: $border-size;
+
+@mixin btn-style($color, $background, $hover-background, $shadow) {
+  color: $color;
+  background-color: $background;
+  box-shadow: inset -3px -3px $shadow;
+  will-change: transform;
+  transition: transform 0.1s ease-in-out;
+
+  &:hover {
+    background-color: $hover-background;
+    box-shadow: inset -4px -4px $shadow;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    box-shadow: inset -4px -4px lighten($shadow, 10%);
+    transform: translateY(1px);
+  }
+}
+
+.button-retro {
+  position: relative;
+  display: inline-block;
+  padding: $btn-padding;
+  margin: $btn-margin;
+  font-family: $retro-font;
+  text-align: center;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+
+  @include btn-style($base-color, #fff, #e7e7e7, #adafbc);
+
+  &::before,
+  &::after {
+    position: absolute;
+    box-sizing: content-box;
+    width: 100%;
+    height: 100%;
+    content: "";
+    border-color: $base-color;
+    border-style: solid;
+    border-width: $border-size;
+  }
+
+  &::before {
+    top: $border-size * -1;
+    left: 0;
+    border-right: $border-size / 2;
+    border-left: $border-size / 2;
+  }
+
+  &::after {
+    top: 0;
+    left: $border-size * -1;
+    border-top: $border-size / 2;
+    border-bottom: $border-size / 2;
+  }
+
+  &:focus {
+    outline: 4px solid currentColor;
+  }
+
+  $types:
+    "primary" #fff #92cc41 #76c442 #4aa52e,
+    "success" #fff #209cee #108de0 #006bb3,
+    "warning" $base-color #f7d51d #f2c409 #e59400,
+    "error" #fff #e76e55 #ce372b #8c2022,
+    "gray" #fff #6a6a6a #4a4a4a #2a2a2a;
+
+  @each $type in $types {
+    &.is-#{nth($type, 1)} {
+      @include btn-style(
+        nth($type, 2),
+        nth($type, 3),
+        nth($type, 4),
+        nth($type, 5)
+      );
+    }
+  }
+}
+
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  font-family: $retro-font;
+}

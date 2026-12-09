@@ -1,0 +1,48 @@
+# ============================================================
+# gauford-shop — Blueprint do Render
+#
+# Serviço web Node (Next.js 14) + banco PostgreSQL externo
+# (Neon, criado à parte — a connection string entra em
+# DATABASE_URL no painel, sync: false, NUNCA neste arquivo).
+#
+# Os binários de public/ (~6,4 MB) viajam em public-assets.zip
+# (raiz do repo) e são extraídos no build por
+# tools/unzip-public.mjs — o GitHub via conector só aceita texto.
+#
+# startCommand: `prisma db push` aplica o schema antes de subir
+# (o projeto NÃO tem pasta de migrations — só schema.prisma —
+# então migrate deploy não tem o que aplicar; db push é o
+# comando correto aqui e é idempotente).
+# ============================================================
+services:
+  - type: web
+    name: gauford-shop
+    runtime: node
+    plan: free
+    buildCommand: npm install && node tools/unzip-public.mjs && npm run build
+    startCommand: npx prisma db push && npm run start
+    healthCheckPath: /
+    envVars:
+      # --- obrigatórias para o site subir e a vitrine funcionar ---
+      - key: DATABASE_URL
+        sync: false # connection string do Neon (preencher no painel)
+      - key: NEXT_PUBLIC_WEBSITE_URL
+        sync: false # URL pública do serviço, TERMINANDO com "/" (o código concatena direto)
+      - key: WEBSITE_API_KEY
+        sync: false # protege a API de produtos; sem ela /coins fica vazio
+      # --- funções específicas (pagamento, callback, bot) ---
+      - key: PAGSEGURO_TOKEN
+        sync: false
+      - key: PAGSEGURO_CALLBACK_QUERY_TOKEN
+        sync: false
+      - key: PAGSEGURO_SANDBOX_TOKEN
+        sync: false # presente no .env.local; o código atual não o referencia
+      - key: CRYPTO_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_CHAT_ID
+        sync: false
+      # --- legado (só referenciada por código não utilizado) ---
+      - key: MONGODB_URI
+        sync: false
