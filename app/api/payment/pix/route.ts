@@ -64,17 +64,39 @@ export async function POST(request: Request) {
       );
     }
 
-    const string = `Novo pagamento: ${body.id}\nProduto: ${
-      body.items[0].name
-    } - ${body.items[0].unit_amount}x\nValor: ${charges.amount.value / 100} ${
-      charges.amount.currency
-    }\nStatus: ${charges.status} (${charges.amount.summary.paid}/${
-      charges.amount.summary.total
-    })\n\n${
-      body.items[0].name === "Kakele Coins"
-        ? `Nickname: ${transaction.buyer_nickname}\nServer: ${transaction.buyer_server}\nNúmero: ${transaction.buyer_phone}`
-        : ""
-    }`;
+    const paymentMethodLabels: Record<string, string> = {
+      PIX: "Pix",
+      CREDIT_CARD: "Cartão de crédito",
+      DEBIT_CARD: "Cartão de débito",
+      BOLETO: "Boleto",
+    };
+
+    const paymentMethod =
+      paymentMethodLabels[charges.payment_method?.type] ??
+      charges.payment_method?.type ??
+      "—";
+
+    const paidFormatted = (
+      (charges.amount?.summary?.paid ?? 0) / 100
+    ).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    const string = `🛒 Nova compra paga!
+
+Produto: ${transaction.product_name ?? "—"}
+Quantidade: ${body.items[0].quantity ?? 1} pacote(s) — ${
+      transaction.product_amount ?? "—"
+    } coins
+Valor pago: ${paidFormatted}
+Forma de pagamento: ${paymentMethod}
+Status: ${charges.status ?? "—"}
+
+Comprador:
+Nickname: ${transaction.buyer_nickname ?? "—"}
+Servidor: ${transaction.buyer_server ?? "—"}
+E-mail: ${transaction.buyer_email ?? "—"}
+Telefone: ${transaction.buyer_phone ?? "—"}
+
+Pagamento: ${body.id ?? "—"}`;
 
     await sendMessage(string, process.env.TELEGRAM_BOT_CHAT_ID as string);
 
