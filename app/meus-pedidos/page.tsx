@@ -16,8 +16,8 @@ function brl(cents: number): string {
 
 const TRACK_STEPS = [
   "Aguardando pagamento",
-  "Pagamento confirmado",
-  "Pedido ao fornecedor",
+  "Pagamento autorizado",
+  "Separando",
   "Enviado",
   "Entregue",
 ] as const;
@@ -32,7 +32,7 @@ function trackStepIndex(status: string): number {
     case "SUPPLIER_PENDING":
       return 2;
     case "SUPPLIER_ORDERED":
-      return 3;
+      return 2;
     case "SHIPPED":
       return 3;
     case "DELIVERED":
@@ -169,7 +169,7 @@ export default async function MeusPedidosPage() {
                         {o.trackingCode}
                       </span>
                     </p>
-                    {isCorreios(o.carrier) && (
+                    {isCorreios(o.carrier) ? (
                       <a
                         href="https://www.correios.com.br/enviar/rastreamento"
                         target="_blank"
@@ -178,6 +178,12 @@ export default async function MeusPedidosPage() {
                       >
                         Rastrear nos Correios
                       </a>
+                    ) : (
+                      <p className="mt-2 text-slate-500">
+                        Para acompanhar, use o código acima no site ou no app
+                        da transportadora {o.carrier || ""}. A situação também é
+                        atualizada aqui nesta página.
+                      </p>
                     )}
                   </div>
                 ) : (
