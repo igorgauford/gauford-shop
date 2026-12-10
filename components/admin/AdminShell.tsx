@@ -36,15 +36,15 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/fornecedores", label: "Fornecedores", area: "FORNECEDORES", ready: true },
       { href: "/admin/importar", label: "Importar produtos", area: "IMPORTAR", ready: true },
-      { href: "/admin/sincronizacao", label: "Sincronização", area: "SINCRONIZACAO" },
+      { href: "/admin/sincronizacao", label: "Sincronização", area: "SINCRONIZACAO", ready: true },
       { href: "/admin/entregas", label: "Entregas e rastreamento", area: "ENTREGAS", ready: true },
     ],
   },
   {
     title: "Financeiro",
     items: [
-      { href: "/admin/financeiro", label: "Financeiro", area: "FINANCEIRO" },
-      { href: "/admin/relatorios", label: "Lucros e relatórios", area: "FINANCEIRO" },
+      { href: "/admin/financeiro", label: "Financeiro", area: "FINANCEIRO", ready: true },
+      { href: "/admin/relatorios", label: "Lucros e relatórios", area: "FINANCEIRO", ready: true },
       { href: "/admin/pagamentos", label: "Pagamentos", area: "FINANCEIRO", ready: true },
       { href: "/admin/precificacao", label: "Precificação", area: "PRECIFICACAO", ready: true },
     ],
@@ -52,7 +52,7 @@ const GROUPS: NavGroup[] = [
   {
     title: "Configurações",
     items: [
-      { href: "/admin/automacoes", label: "Automações", area: "AUTOMACOES" },
+      { href: "/admin/automacoes", label: "Automações", area: "AUTOMACOES", ready: true },
       { href: "/admin/marketing", label: "Marketing e cupons", area: "MARKETING", ready: true },
       { href: "/admin/atendimento", label: "Atendimento", area: "ATENDIMENTO", ready: true },
       { href: "/admin/seguranca", label: "Segurança e permissões", area: "SEGURANCA", ready: true },
