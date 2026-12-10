@@ -18,7 +18,7 @@ export default function Home() {
             className="absolute top-0 z-10 flex w-32 items-center justify-center"
           >
             <Image
-              className="pointer-events-none rounded-3xl shadow-xl"
+              className="pointer-events-none drop-shadow-xl"
               src="/logo-face.png"
               width={200}
               height={200}

@@ -13,7 +13,7 @@ export default function ProductsContainer() {
         className="z-99 absolute top-0 flex w-32 cursor-pointer items-center justify-center"
       >
         <Image
-          className="rounded-3xl shadow-xl"
+          className="drop-shadow-xl"
           src="/logo-face.png"
           width={200}
           height={200}
