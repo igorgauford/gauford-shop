@@ -132,6 +132,10 @@ model MarketplaceProduct {
   stock             Int?
   estimatedDays     Int?
   lastCheckedAt     DateTime?
+  score             Int?
+  scoreClass        String?
+  scoreUpdatedAt    DateTime?
+  scoreDetail       Json?
   createdAt         DateTime                 @default(now())
   updatedAt         DateTime                 @updatedAt
 

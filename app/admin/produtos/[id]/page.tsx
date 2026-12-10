@@ -49,6 +49,104 @@ export default async function EditProductPage({
       <ProductForm product={product} suppliers={suppliers} categories={categories} images={product.images} />
 
       <div className="mt-6 rounded-xl bg-white p-5 shadow">
+        <h2 className="mb-3 font-semibold text-[#0b1f3a]">
+          Pontuação de oportunidade
+        </h2>
+        {product.score == null ? (
+          <p className="text-sm text-slate-500">
+            Este produto ainda não foi pontuado. A rotina da Automação
+            Inteligente calcula a pontuação de todos os produtos a cada
+            execução (de hora em hora).
+          </p>
+        ) : (
+          (() => {
+            const detail = (product.scoreDetail ?? {}) as {
+              factors?: Record<string, number>;
+              eligible?: boolean;
+              reasons?: string[];
+              marginUsedPercent?: number | null;
+            };
+            const factors = detail.factors ?? {};
+            const maxes: Record<string, number> = {
+              margem: 25,
+              procura: 20,
+              disponibilidade: 15,
+              prazo: 10,
+              fornecedor: 15,
+              historico: 5,
+              informacao: 10,
+            };
+            const labels: Record<string, string> = {
+              margem: "Margem possível",
+              procura: "Procura",
+              disponibilidade: "Disponibilidade",
+              prazo: "Prazo de entrega",
+              fornecedor: "Fornecedor",
+              historico: "Histórico de preço",
+              informacao: "Qualidade das informações",
+            };
+            const cls = product.scoreClass || "";
+            return (
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-3xl font-bold text-[#0b1f3a]">
+                    {product.score}
+                    <span className="text-base text-slate-400">/100</span>
+                  </span>
+                  <span
+                    className={`rounded-full px-3 py-1 text-sm font-semibold ${
+                      cls.startsWith("Excelente")
+                        ? "bg-emerald-100 text-emerald-800"
+                        : cls.startsWith("Boa")
+                          ? "bg-green-100 text-green-700"
+                          : cls.startsWith("Oportunidade")
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    {cls}
+                  </span>
+                  <span className="text-sm text-slate-500">
+                    {detail.eligible
+                      ? "Elegível para publicação automática (se o modo AUTO estiver ligado)"
+                      : "Não elegível para publicação automática"}
+                    {product.scoreUpdatedAt
+                      ? ` · calculado em ${product.scoreUpdatedAt.toLocaleString("pt-BR")}`
+                      : ""}
+                  </span>
+                </div>
+                <div className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
+                  {Object.keys(maxes).map((k) => (
+                    <div key={k} className="flex items-center gap-2 text-sm">
+                      <span className="w-44 text-slate-600">{labels[k]}</span>
+                      <span className="h-2 flex-1 rounded bg-slate-100">
+                        <span
+                          className="block h-2 rounded bg-amber-500"
+                          style={{
+                            width: `${Math.round(((factors[k] ?? 0) / maxes[k]) * 100)}%`,
+                          }}
+                        />
+                      </span>
+                      <span className="w-12 text-right font-medium">
+                        {factors[k] ?? 0}/{maxes[k]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {(detail.reasons ?? []).length > 0 && (
+                  <ul className="mt-3 list-inside list-disc text-sm text-slate-600">
+                    {(detail.reasons ?? []).map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })()
+        )}
+      </div>
+
+      <div className="mt-6 rounded-xl bg-white p-5 shadow">
         <h2 className="mb-3 font-semibold text-[#0b1f3a]">Histórico de preços</h2>
         {history.length === 0 ? (
           <p className="text-sm text-slate-500">Sem registros ainda.</p>

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { runSync, type SyncResult } from "@/lib/sync/run";
+import { scoreAllProducts } from "@/lib/scoring/run";
 
 /**
  * Rotina da Automação Inteligente (Etapa A).
@@ -85,6 +86,19 @@ export async function runAutomation(
   try {
     const sync = await runSync();
 
+    // Pontuação de oportunidades (Etapa C). Falha aqui não derruba a
+    // rotina: fica registrada nos contadores e no resumo.
+    let scored = 0;
+    let opportunities = 0;
+    let scoringFailed = false;
+    try {
+      const sc = await scoreAllProducts();
+      scored = sc.scored;
+      opportunities = sc.opportunities;
+    } catch {
+      scoringFailed = true;
+    }
+
     // Fornecedores com integração autorizada de consulta e credencial:
     // são as únicas fontes que o robô de pesquisa poderá usar (Etapa F).
     const suppliersConnected = await db.supplier.count({
@@ -111,7 +125,9 @@ export async function runAutomation(
       productsPaused: 0,
       priceChanged: 0,
       productsRejected: 0,
-      opportunities: 0,
+      productsScored: scored,
+      opportunities,
+      scoringErrors: scoringFailed ? 1 : 0,
       durationMs: Date.now() - startedAt,
     };
     const summary =
@@ -121,7 +137,9 @@ export async function runAutomation(
       `${sync.postPaymentAlerts} alerta(s) pós-pagamento. ` +
       (suppliersConnected === 0
         ? "Pesquisa de produtos: nenhum fornecedor autorizado conectado."
-        : `Pesquisa de produtos: ${suppliersConnected} fornecedor(es) conectado(s).`);
+        : `Pesquisa de produtos: ${suppliersConnected} fornecedor(es) conectado(s).`) +
+      ` Pontuação: ${scored} produto(s) avaliados, ${opportunities} oportunidade(s) boa(s) ou excelente(s).` +
+      (scoringFailed ? " A pontuação falhou nesta execução." : "");
 
     const status = sync.errors.length > 0 ? "ERROR" : "OK";
     await db.automationRun.update({

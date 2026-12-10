@@ -112,6 +112,7 @@ export default async function ProductsPage({
                 <th className="px-4 py-2">Custo</th>
                 <th className="px-4 py-2">Venda</th>
                 <th className="px-4 py-2">Margem</th>
+                <th className="px-4 py-2">Score</th>
                 <th className="px-4 py-2">Situação</th>
                 <th className="px-4 py-2">Ações</th>
               </tr>
@@ -144,6 +145,26 @@ export default async function ProductsPage({
                       }`}
                     >
                       {brl(profit)} ({margin}%)
+                    </td>
+                    <td className="px-4 py-2">
+                      {p.score == null ? (
+                        <span className="text-slate-400">—</span>
+                      ) : (
+                        <span
+                          title={p.scoreClass || ""}
+                          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                            p.score >= 75
+                              ? "bg-emerald-100 text-emerald-800"
+                              : p.score >= 55
+                                ? "bg-green-100 text-green-700"
+                                : p.score >= 35
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {p.score}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2">{STATUS_LABEL[p.status]}</td>
                     <td className="px-4 py-2">
