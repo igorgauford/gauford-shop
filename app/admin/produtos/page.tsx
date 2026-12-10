@@ -26,7 +26,7 @@ const STATUS_LABEL: Record<string, string> = {
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: { status?: string; supplier?: string };
+  searchParams: { status?: string; supplier?: string; q?: string };
 }) {
   const session = getAdminSession();
   if (!session || !can(session.role, "PRODUTOS")) return <AccessDenied />;
@@ -37,6 +37,9 @@ export default async function ProductsPage({
       ...(searchParams.status ? { status: searchParams.status as never } : {}),
       ...(searchParams.supplier
         ? { supplierId: Number(searchParams.supplier) }
+        : {}),
+      ...(searchParams.q
+        ? { title: { contains: searchParams.q, mode: "insensitive" as const } }
         : {}),
     },
     orderBy: { updatedAt: "desc" },
@@ -56,6 +59,12 @@ export default async function ProductsPage({
       </div>
 
       <form method="get" className="mb-4 flex flex-wrap gap-2 text-sm">
+        <input
+          name="q"
+          defaultValue={searchParams.q || ""}
+          placeholder="Buscar por nome…"
+          className="rounded border border-slate-300 px-3 py-2"
+        />
         <select
           name="status"
           defaultValue={searchParams.status || ""}
