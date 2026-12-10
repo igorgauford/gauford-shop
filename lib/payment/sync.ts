@@ -127,6 +127,11 @@ export async function syncOrderPayment(orderId: number): Promise<string> {
         },
       });
       if (full) {
+        const expectedCost = order.items.reduce(
+          (acc, i) =>
+            acc + (i.unitCostCents + i.unitShippingCents) * i.quantity,
+          0,
+        );
         const base =
           process.env.NEXT_PUBLIC_WEBSITE_URL ||
           "https://gauford-shop.onrender.com";
@@ -151,7 +156,7 @@ export async function syncOrderPayment(orderId: number): Promise<string> {
               })),
             },
             payment.grossCents,
-            supplierCost,
+            expectedCost,
             `${base.replace(/\/$/, "")}/admin/pedidos`,
           ),
         );
