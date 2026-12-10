@@ -43,6 +43,7 @@ export default async function MinhaContaPage() {
                 <CompleteProfileForm
                   hasCpf={!!customer.cpfHmac}
                   hasSecret={!!customer.secretAnswerHash}
+                  hasPhone={!!customer.phone}
                 />
               </div>
             )}

@@ -8,7 +8,9 @@ import {
   registerAttempt,
   tooManyAttempts,
 } from "@/lib/customers/recovery";
+import { maskPhoneBr } from "@/lib/customers/phone";
 import { db } from "@/lib/db";
+import { isSmsConfigured } from "@/lib/sms/twilio";
 
 const GENERIC_ERROR =
   "Os dados informados não conferem. Verifique o CPF e a data de nascimento e tente de novo.";
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
 
   const customer = await db.customer.findUnique({
     where: { cpfHmac: hmac },
-    select: { birthDate: true, secretQuestion: true },
+    select: { birthDate: true, secretQuestion: true, phone: true },
   });
 
   const birthMatches =
@@ -63,5 +65,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: GENERIC_ERROR }, { status: 400 });
   }
 
-  return NextResponse.json({ ok: true, question: customer.secretQuestion });
+  const smsAvailable = isSmsConfigured() && Boolean(customer.phone);
+  return NextResponse.json({
+    ok: true,
+    question: customer.secretQuestion,
+    smsAvailable,
+    phoneMasked: smsAvailable ? maskPhoneBr(customer.phone || "") : null,
+  });
 }

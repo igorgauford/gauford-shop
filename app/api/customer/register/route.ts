@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { hashPassword } from "@/lib/auth";
 import { createCustomerToken, setCustomerCookie } from "@/lib/customer-auth";
 import { prepareIdentity } from "@/lib/customers/identity";
+import { isValidBrPhone, normalizePhone } from "@/lib/customers/phone";
 import {
   isKnownQuestion,
   normalizeAnswer,
@@ -34,7 +35,6 @@ export async function POST(request: Request) {
   const email = String(body.email || "").trim().toLowerCase();
   const password = String(body.password || "");
   const confirmPassword = String(body.confirmPassword || "");
-  const phone = String(body.phone || "").trim() || null;
 
   if (!name || !email.includes("@")) {
     return NextResponse.json(
@@ -72,6 +72,14 @@ export async function POST(request: Request) {
           "Já existe uma conta Gauford cadastrada com este e-mail. Faça login ou recupere sua senha.",
       },
       { status: 409 },
+    );
+  }
+
+  const phone = normalizePhone(String(body.phone || ""));
+  if (!isValidBrPhone(phone)) {
+    return NextResponse.json(
+      { message: "Informe um celular válido com DDD (ele é usado para recuperar sua conta por SMS)." },
+      { status: 400 },
     );
   }
 

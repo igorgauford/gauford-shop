@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getValidCustomerSession } from "@/lib/customer-auth";
 import { prepareIdentity } from "@/lib/customers/identity";
+import { isValidBrPhone, normalizePhone } from "@/lib/customers/phone";
 import {
   isKnownQuestion,
   normalizeAnswer,
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { cpf?: string; birthDate?: string; secretQuestion?: string; secretAnswer?: string };
+  let body: { cpf?: string; birthDate?: string; secretQuestion?: string; secretAnswer?: string; phone?: string };
   try {
     body = await request.json();
   } catch {
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
     birthDate?: Date;
     secretQuestion?: string;
     secretAnswerHash?: string;
+    phone?: string;
   } = {};
 
   if (!customer.cpfHmac) {
@@ -67,6 +69,17 @@ export async function POST(request: Request) {
       );
     }
     Object.assign(data, identity.data);
+  }
+
+  const phoneRaw = String(body.phone || "");
+  if (phoneRaw) {
+    if (!isValidBrPhone(phoneRaw)) {
+      return NextResponse.json(
+        { message: "Informe um celular válido com DDD." },
+        { status: 400 },
+      );
+    }
+    data.phone = normalizePhone(phoneRaw);
   }
 
   if (!customer.secretAnswerHash) {

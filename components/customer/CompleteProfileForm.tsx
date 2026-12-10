@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import SecretQuestionFields from "@/components/customer/SecretQuestionFields";
 import { formatCpfPartial, isValidCpf } from "@/lib/customers/cpf";
+import { formatPhonePartial } from "@/lib/customers/phone";
 
 const inputCls =
   "mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900";
@@ -12,12 +13,15 @@ const inputCls =
 export default function CompleteProfileForm({
   hasCpf,
   hasSecret,
+  hasPhone,
 }: {
   hasCpf: boolean;
   hasSecret: boolean;
+  hasPhone: boolean;
 }) {
   const router = useRouter();
   const [cpf, setCpf] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -39,6 +43,7 @@ export default function CompleteProfileForm({
           birthDate: String(f.get("birthDate") || ""),
           secretQuestion: String(f.get("secretQuestion") || ""),
           secretAnswer: String(f.get("secretAnswer") || ""),
+          phone: hasPhone ? "" : phone,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -77,6 +82,21 @@ export default function CompleteProfileForm({
             <input name="birthDate" type="date" required className={inputCls} />
           </label>
         </>
+      )}
+      {!hasPhone && (
+        <label className="block text-sm font-medium">
+          Celular (WhatsApp)
+          <input
+            inputMode="tel"
+            placeholder="(81) 99999-9999"
+            value={phone}
+            onChange={(e) => setPhone(formatPhonePartial(e.target.value))}
+            className={inputCls}
+          />
+          <span className="mt-1 block text-xs font-normal text-slate-500">
+            Usado para recuperar sua conta por SMS.
+          </span>
+        </label>
       )}
       {!hasSecret && <SecretQuestionFields />}
       <button

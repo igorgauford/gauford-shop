@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import SecretQuestionFields from "@/components/customer/SecretQuestionFields";
 import { formatCpfPartial, isValidCpf } from "@/lib/customers/cpf";
+import { formatPhonePartial } from "@/lib/customers/phone";
 
 const inputCls =
   "mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900";
@@ -16,6 +17,7 @@ export default function AuthForms() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [cpf, setCpf] = useState("");
+  const [phone, setPhone] = useState("");
 
   async function submit(
     path: string,
@@ -126,13 +128,13 @@ export default function AuthForms() {
             submit("/api/customer/register", {
               name: String(f.get("name") || ""),
               email: String(f.get("email") || ""),
-              phone: String(f.get("phone") || ""),
               cpf,
               birthDate: String(f.get("birthDate") || ""),
               password,
               confirmPassword,
               acceptedTerms: f.get("acceptedTerms") === "on",
               acceptedPrivacy: f.get("acceptedPrivacy") === "on",
+              phone,
               secretQuestion: String(f.get("secretQuestion") || ""),
               secretAnswer: String(f.get("secretAnswer") || ""),
             });
@@ -160,6 +162,20 @@ export default function AuthForms() {
             />
           </label>
           <label className="block text-sm font-medium">
+            Celular (WhatsApp)
+            <input
+              required
+              inputMode="tel"
+              placeholder="(81) 99999-9999"
+              value={phone}
+              onChange={(e) => setPhone(formatPhonePartial(e.target.value))}
+              className={inputCls}
+            />
+            <span className="mt-1 block text-xs font-normal text-slate-500">
+              É para este número que enviamos o código de recuperação por SMS.
+            </span>
+          </label>
+          <label className="block text-sm font-medium">
             Data de nascimento
             <input name="birthDate" type="date" required className={inputCls} />
             <span className="mt-1 block text-xs font-normal text-slate-500">
@@ -167,10 +183,6 @@ export default function AuthForms() {
               contas duplicadas e recuperar seu acesso com segurança. Nunca
               para publicidade.
             </span>
-          </label>
-          <label className="block text-sm font-medium">
-            Telefone/WhatsApp (opcional)
-            <input name="phone" className={inputCls} />
           </label>
           <label className="block text-sm font-medium">
             Senha (mínimo 8 caracteres)

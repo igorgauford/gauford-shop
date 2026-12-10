@@ -482,3 +482,16 @@ model RecoveryAttempt {
 
   @@index([key, createdAt])
 }
+
+// Código de recuperação por SMS (Etapa 2): só o hash do código,
+// validade curta, uso único.
+model SmsRecoveryCode {
+  id         Int       @id @default(autoincrement())
+  customerId Int
+  codeHash   String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([customerId, createdAt])
+}
