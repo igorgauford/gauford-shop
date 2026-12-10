@@ -32,7 +32,7 @@ export default async function SettingsPage() {
     await Promise.all([
       db.pricingConfig.findUnique({ where: { id: 1 } }),
       db.supplier.count(),
-      db.supplier.count({ where: { status: "ACTIVE" } }),
+      db.supplier.count({ where: { active: true } }),
       db.marketplaceProduct.count({ where: { status: "ACTIVE" } }),
       db.marketplaceProduct.count({ where: { status: "DRAFT" } }),
       db.adminUser.count({ where: { active: true } }),
