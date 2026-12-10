@@ -4,20 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 
 import BoatContainer from "./Boat";
-import GenericProductsContainer from "./GenericProducts";
 import TransitionLink from "../animations/Link";
 import { usePathname } from "next/navigation";
 import SliderParent from "../pages/home/Carousel";
-import { MENU_ITEMS } from "./PublicMenu";
+import { MenuList } from "./PublicMenu";
 
 export default function ProductsContainer() {
   const pathname = usePathname();
-
-  const products = MENU_ITEMS.map((item) => ({
-    title: item.title,
-    img: item.img,
-    href: item.href,
-  }));
 
   return (
     <AnimatePresence mode="wait">
@@ -40,7 +33,7 @@ export default function ProductsContainer() {
 
         <BoatContainer />
 
-        <GenericProductsContainer products={products} />
+        <MenuList />
       </motion.div>
     </AnimatePresence>
   );

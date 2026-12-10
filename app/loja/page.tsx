@@ -16,7 +16,14 @@ function brl(cents: number): string {
 export default async function LojaPage({
   searchParams,
 }: {
-  searchParams: { categoria?: string; q?: string; destaques?: string; ofertas?: string };
+  searchParams: {
+    categoria?: string;
+    q?: string;
+    destaques?: string;
+    ofertas?: string;
+    vendidos?: string;
+    novidades?: string;
+  };
 }) {
   const categories = await db.category.findMany({
     where: {
@@ -26,8 +33,15 @@ export default async function LojaPage({
     orderBy: { name: "asc" },
   });
 
+  // A categoria selecionada é resolvida entre TODAS as categorias ativas,
+  // para um menu como "Games" funcionar mesmo antes de ter produtos.
+  const allCategories = await db.category.findMany({
+    where: { active: true },
+    orderBy: { name: "asc" },
+  });
+
   const selected = searchParams.categoria
-    ? categories.find((c) => c.slug === searchParams.categoria)
+    ? allCategories.find((c) => c.slug === searchParams.categoria)
     : undefined;
 
   let products = await db.marketplaceProduct.findMany({
@@ -39,12 +53,33 @@ export default async function LojaPage({
         ? { title: { contains: searchParams.q, mode: "insensitive" as const } }
         : {}),
     },
-    orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
+    orderBy: searchParams.novidades
+      ? [{ createdAt: "desc" }]
+      : [{ featured: "desc" }, { updatedAt: "desc" }],
     include: {
       categoryRef: true,
       priceHistory: { orderBy: { createdAt: "desc" }, take: 2 },
     },
   });
+
+  // Mais vendidos: ordena pela quantidade vendida (pedidos não cancelados).
+  if (searchParams.vendidos) {
+    const items = await db.orderItem.findMany({
+      select: {
+        productId: true,
+        quantity: true,
+        order: { select: { status: true } },
+      },
+    });
+    const sold = new Map<number, number>();
+    for (const it of items) {
+      if (it.order.status === "CANCELLED" || it.productId == null) continue;
+      sold.set(it.productId, (sold.get(it.productId) || 0) + it.quantity);
+    }
+    products = [...products].sort(
+      (a, b) => (sold.get(b.id) || 0) - (sold.get(a.id) || 0),
+    );
+  }
 
   // Ofertas = produtos cujo preco caiu em relacao ao registro anterior.
   const oldPrice = new Map<number, number>();
@@ -76,9 +111,13 @@ export default async function LojaPage({
             ? "Tesouros em destaque"
             : searchParams.ofertas
               ? "Ofertas"
-              : selected
-                ? selected.name
-                : "Loja"}
+              : searchParams.vendidos
+                ? "Mais vendidos"
+                : searchParams.novidades
+                  ? "Novidades"
+                  : selected
+                    ? selected.name
+                    : "Loja"}
         </h1>
 
         <form method="get" className="mt-4 flex max-w-md gap-2">
