@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { getAdminSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getOrderPipeline } from "@/lib/operations/pipeline";
 import { can } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function AdminDashboardPage() {
     stockAlerts,
     topProducts,
     monthLedger,
+    pipeline,
   ] = await Promise.all([
     db.supplier.count({ where: { active: true } }),
     db.marketplaceProduct.count({ where: { status: "ACTIVE" } }),
@@ -78,6 +80,7 @@ export default async function AdminDashboardPage() {
           select: { type: true, amountCents: true },
         })
       : Promise.resolve([]),
+    getOrderPipeline(),
   ]);
 
   const revenueMonth = monthLedger
@@ -118,6 +121,25 @@ export default async function AdminDashboardPage() {
             Pedidos aguardando processamento
           </p>
         </div>
+        {(pipeline.alerts > 0 || pipeline.stuck > 0) && (
+          <Link
+            href="/admin/pedidos"
+            className="block rounded-xl bg-red-50 p-4 shadow ring-1 ring-red-200 transition hover:bg-red-100"
+          >
+            <p className="text-2xl font-bold text-red-700">
+              {pipeline.alerts + pipeline.stuck}
+            </p>
+            <p className="mt-1 text-sm font-medium text-red-700">
+              Pedidos pagos precisam de atenção na linha de processamento
+              {pipeline.alerts > 0 ? ` (${pipeline.alerts} com alerta` : ""}
+              {pipeline.stuck > 0
+                ? `${pipeline.alerts > 0 ? ", " : " ("}${pipeline.stuck} parados há +48h)`
+                : pipeline.alerts > 0
+                  ? ")"
+                  : ""}
+            </p>
+          </Link>
+        )}
         <div className="rounded-xl bg-white p-4 shadow">
           <p className="text-2xl font-bold text-[#0b1f3a]">{suppliersActive}</p>
           <p className="mt-1 text-sm text-slate-500">Fornecedores ativos</p>
