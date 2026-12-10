@@ -12,7 +12,7 @@ export default function ProductsContainer() {
         href="/"
         className="z-99 absolute top-0 flex w-52 cursor-pointer items-center justify-center"
       >
-        <Image
+        <Image unoptimized
           className="drop-shadow-xl"
           src="/logo.png"
           width={416}

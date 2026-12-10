@@ -28,7 +28,7 @@ export default function ProductsContainer() {
         className="flex h-full w-full max-w-[80vw] flex-col items-center"
       >
         <div className="absolute top-0 z-10 flex w-52 cursor-pointer items-center justify-center">
-          <Image
+          <Image unoptimized
             className="pointer-events-none drop-shadow-xl"
             src="/logo.png"
             width={416}

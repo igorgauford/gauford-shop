@@ -17,7 +17,7 @@ export default function Home() {
             href="/"
             className="absolute top-0 z-10 flex w-52 items-center justify-center"
           >
-            <Image
+            <Image unoptimized
               className="pointer-events-none drop-shadow-xl"
               src="/logo.png"
               width={416}

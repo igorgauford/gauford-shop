@@ -45,7 +45,7 @@ export default function PublicMenu({ active }: { active?: string }) {
                 : ""
             }`}
           >
-            <Image
+            <Image unoptimized
               src={item.img}
               width={52}
               height={52}
