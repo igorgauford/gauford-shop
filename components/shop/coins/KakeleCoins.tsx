@@ -23,8 +23,6 @@ export default function ProductsContainer() {
       </TransitionLink>
       <TransitionLink
         href="/"
-        title="Voltar para a página inicial"
-        aria-label="Voltar para a página inicial"
         className="absolute left-4 top-4 z-50 flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border-2 border-amber-500/70 bg-black/60 text-amber-400 shadow-lg backdrop-blur-sm transition hover:scale-105 hover:bg-black/80"
       >
         <svg
