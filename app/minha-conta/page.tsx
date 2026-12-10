@@ -21,6 +21,15 @@ const AUTH_MESSAGES: Record<string, string> = {
   "google-sem-conta":
     "Não há conta Gauford com o e-mail desta conta Google. Crie sua conta primeiro (o cadastro pede CPF, nascimento, celular e pergunta secreta) e depois vincule o Google em Segurança e Login.",
   "google-vinculado": "Conta Google vinculada com sucesso!",
+  "apple-off": "O login com Apple ainda não está disponível.",
+  "apple-state": "A confirmação da Apple expirou. Tente de novo.",
+  "apple-falhou": "Não foi possível confirmar sua conta Apple. Tente de novo.",
+  "apple-outra-conta": "Esta conta Apple já está vinculada a outra conta Gauford.",
+  "apple-ja-existe":
+    "Já existe uma conta Gauford com o e-mail desta conta Apple. Entre com sua senha e vincule a Apple em Segurança e Login — as contas nunca são juntadas automaticamente.",
+  "apple-sem-conta":
+    "Não há conta Gauford com o e-mail desta conta Apple. Crie sua conta primeiro (o cadastro pede CPF, nascimento, celular e pergunta secreta) e depois vincule a Apple em Segurança e Login.",
+  "apple-vinculado": "Conta Apple vinculada com sucesso!",
 };
 
 export default async function MinhaContaPage({
