@@ -1,17 +1,23 @@
 import Link from "next/link";
-
-import ShopHeader from "@/components/shop/ShopHeader";
 import { notFound } from "next/navigation";
 
+import ShopHeader from "@/components/shop/ShopHeader";
+import ProductMiniCard, { brl } from "@/components/shop/ProductMiniCard";
+import SiteFooter from "@/components/shop/SiteFooter";
+import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
+import { createReview, toggleFavorite } from "@/lib/shop/actions";
 
 export const dynamic = "force-dynamic";
 
-function brl(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
+function Stars({ value }: { value: number }) {
+  const full = Math.round(value);
+  return (
+    <span className="text-amber-500" aria-label={`${value} de 5`}>
+      {"★".repeat(full)}
+      <span className="text-slate-300">{"★".repeat(5 - full)}</span>
+    </span>
+  );
 }
 
 export default async function ProductPage({
@@ -21,11 +27,62 @@ export default async function ProductPage({
 }) {
   const product = await db.marketplaceProduct.findUnique({
     where: { id: Number(params.id) },
-    include: { categoryRef: true },
+    include: {
+      categoryRef: true,
+      images: { orderBy: { sortOrder: "asc" } },
+      reviews: {
+        where: { approved: true },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      },
+    },
   });
   if (!product || product.status !== "ACTIVE") notFound();
 
   const outOfStock = product.stock != null && product.stock <= 0;
+  const gallery = [
+    ...(product.imageUrl ? [product.imageUrl] : []),
+    ...product.images.map((i) => i.url),
+  ].filter((url, idx, arr) => arr.indexOf(url) === idx);
+
+  const specs =
+    product.specs && typeof product.specs === "object"
+      ? (product.specs as Record<string, string>)
+      : null;
+
+  const reviewCount = product.reviews.length;
+  const reviewAvg =
+    reviewCount > 0
+      ? product.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount
+      : 0;
+
+  const session = getCustomerSession();
+  const isFavorite = session
+    ? !!(await db.favorite.findUnique({
+        where: {
+          customerId_productId: {
+            customerId: session.customerId,
+            productId: product.id,
+          },
+        },
+      }))
+    : false;
+
+  const related = product.categoryId
+    ? await db.marketplaceProduct.findMany({
+        where: {
+          status: "ACTIVE",
+          categoryId: product.categoryId,
+          id: { not: product.id },
+        },
+        orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
+        take: 4,
+        include: {
+          categoryRef: true,
+          priceHistory: { orderBy: { createdAt: "desc" }, take: 2 },
+        },
+      })
+    : [];
 
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
@@ -38,28 +95,49 @@ export default async function ProductPage({
 
         <div className="mt-4 grid gap-6 rounded-xl bg-white p-5 text-slate-900 shadow md:grid-cols-2">
           <div>
-            {product.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={product.imageUrl}
-                alt={product.title}
-                className="w-full rounded-lg object-cover"
-              />
+            {gallery.length > 0 ? (
+              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+                {gallery.map((url, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={i}
+                    src={url}
+                    alt={`${product.title} — foto ${i + 1}`}
+                    className="max-h-96 w-full shrink-0 snap-center rounded-lg object-cover"
+                    loading={i === 0 ? "eager" : "lazy"}
+                  />
+                ))}
+              </div>
             ) : (
               <div className="flex h-64 w-full items-center justify-center rounded-lg bg-slate-200 text-6xl">
                 📦
               </div>
             )}
+            {gallery.length > 1 && (
+              <p className="mt-1 text-center text-xs text-slate-400">
+                Arraste para ver as {gallery.length} fotos
+              </p>
+            )}
           </div>
+
           <div>
             {product.categoryRef && (
               <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
                 {product.categoryRef.name}
+                {product.brand ? ` · ${product.brand}` : ""}
               </p>
             )}
             <h1 className="mt-1 text-2xl font-bold leading-tight">
               {product.title}
             </h1>
+            {reviewCount > 0 && (
+              <p className="mt-1 text-sm">
+                <Stars value={reviewAvg} />{" "}
+                <span className="text-slate-500">
+                  {reviewAvg.toFixed(1)} ({reviewCount} avaliação(ões))
+                </span>
+              </p>
+            )}
             <p className="mt-3 text-3xl font-bold text-[#0b1f3a]">
               {brl(product.salePriceCents)}
             </p>
@@ -87,7 +165,11 @@ export default async function ProductPage({
                 Sem estoque no momento.
               </p>
             ) : (
-              <form action="/checkout" method="get" className="mt-6 flex items-end gap-3">
+              <form
+                action="/checkout"
+                method="get"
+                className="mt-6 flex flex-wrap items-end gap-3"
+              >
                 <input type="hidden" name="produto" value={product.id} />
                 <label className="block text-sm font-medium">
                   Quantidade
@@ -108,13 +190,142 @@ export default async function ProductPage({
                 </button>
               </form>
             )}
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <form action={toggleFavorite}>
+                <input type="hidden" name="productId" value={product.id} />
+                <button
+                  type="submit"
+                  className={`rounded px-4 py-2 text-sm font-semibold ${
+                    isFavorite
+                      ? "bg-red-100 text-red-700 hover:bg-red-200"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {isFavorite ? "❤️ Nos favoritos" : "🤍 Favoritar"}
+                </button>
+              </form>
+              <Link
+                href={`/comparar?ids=${product.id}`}
+                className="rounded bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+              >
+                ⚖️ Comparar
+              </Link>
+            </div>
+            {!session && (
+              <p className="mt-2 text-xs text-slate-400">
+                Entre na sua conta para salvar nos favoritos.
+              </p>
+            )}
             <p className="mt-3 text-xs text-slate-400">
               Pagamento via PagBank (Pix). Você recebe o código de rastreio
               assim que o pedido for despachado.
             </p>
           </div>
         </div>
+
+        {specs && Object.keys(specs).length > 0 && (
+          <section className="mt-6 rounded-xl bg-white p-5 text-slate-900 shadow">
+            <h2 className="text-lg font-bold">Especificações</h2>
+            <dl className="mt-3 divide-y divide-slate-100">
+              {Object.entries(specs).map(([k, v]) => (
+                <div key={k} className="flex gap-4 py-2 text-sm">
+                  <dt className="w-44 shrink-0 font-medium text-slate-500">
+                    {k}
+                  </dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        <section
+          id="avaliacoes"
+          className="mt-6 rounded-xl bg-white p-5 text-slate-900 shadow"
+        >
+          <h2 className="text-lg font-bold">Avaliações</h2>
+          {reviewCount === 0 ? (
+            <p className="mt-2 text-sm text-slate-500">
+              Ainda não há avaliações para este produto. Seja o primeiro!
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-4">
+              {product.reviews.map((r) => (
+                <li key={r.id} className="border-b border-slate-100 pb-3">
+                  <p className="text-sm">
+                    <Stars value={r.rating} />{" "}
+                    <span className="font-semibold">{r.authorName}</span>{" "}
+                    <span className="text-xs text-slate-400">
+                      {r.createdAt.toLocaleDateString("pt-BR")}
+                    </span>
+                  </p>
+                  {r.comment && (
+                    <p className="mt-1 text-sm text-slate-600">{r.comment}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <form action={createReview} className="mt-5 grid gap-3 sm:max-w-md">
+            <input type="hidden" name="productId" value={product.id} />
+            <h3 className="font-semibold">Deixe sua avaliação</h3>
+            {!session && (
+              <label className="block text-sm font-medium">
+                Seu nome
+                <input
+                  name="authorName"
+                  required
+                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+                />
+              </label>
+            )}
+            <label className="block text-sm font-medium">
+              Nota
+              <select
+                name="rating"
+                required
+                defaultValue="5"
+                className="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+              >
+                <option value="5">5 — Excelente</option>
+                <option value="4">4 — Bom</option>
+                <option value="3">3 — Regular</option>
+                <option value="2">2 — Ruim</option>
+                <option value="1">1 — Péssimo</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium">
+              Comentário (opcional)
+              <textarea
+                name="comment"
+                rows={3}
+                className="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+              />
+            </label>
+            <button
+              type="submit"
+              className="w-fit rounded bg-[#0b1f3a] px-5 py-2 text-sm font-semibold text-white hover:bg-[#123058]"
+            >
+              Enviar avaliação
+            </button>
+          </form>
+        </section>
+
+        {related.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-xl font-bold">Produtos relacionados</h2>
+            <div className="mt-4 flex gap-4 overflow-x-auto pb-2">
+              {related.map((p) => (
+                <ProductMiniCard key={p.id} product={p} />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

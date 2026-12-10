@@ -1,0 +1,34 @@
+import Link from "next/link";
+
+const LINKS = [
+  { href: "/about", label: "Sobre a Gauford" },
+  { href: "/contato", label: "Contato" },
+  { href: "/suporte", label: "Perguntas frequentes" },
+  { href: "/termos", label: "Termos de uso" },
+  { href: "/privacidade", label: "Política de privacidade" },
+  { href: "/entrega", label: "Política de entrega" },
+  { href: "/trocas", label: "Trocas e devoluções" },
+];
+
+export default function SiteFooter() {
+  return (
+    <footer className="border-t border-white/10 bg-[#081830] text-slate-300">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm">
+          <span className="font-bold text-white">GAUFORD GAMING SHOP</span>
+          <br />
+          <span className="text-slate-400">
+            Pagamento via PagBank (Pix) · Rastreio em todos os pedidos
+          </span>
+        </p>
+        <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="hover:text-amber-400">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </footer>
+  );
+}

@@ -84,3 +84,41 @@ export async function toggleCoupon(formData: FormData) {
   await db.coupon.update({ where: { id }, data: { active } });
   revalidatePath("/admin/marketing");
 }
+
+/* -------------------------------- Banners -------------------------------- */
+
+export async function createBanner(formData: FormData) {
+  requireMarketing();
+  const title = String(formData.get("title") || "").trim();
+  if (!title) throw new Error("Informe o título do banner");
+  await db.banner.create({
+    data: {
+      title,
+      subtitle: String(formData.get("subtitle") || "").trim() || null,
+      imageUrl: String(formData.get("imageUrl") || "").trim() || null,
+      linkUrl: String(formData.get("linkUrl") || "").trim() || null,
+      sortOrder: Number(formData.get("sortOrder")) || 0,
+    },
+  });
+  revalidatePath("/admin/marketing");
+  revalidatePath("/");
+}
+
+export async function toggleBanner(formData: FormData) {
+  requireMarketing();
+  const id = Number(formData.get("id"));
+  const active = formData.get("active") === "true";
+  if (!id) throw new Error("Banner inválido");
+  await db.banner.update({ where: { id }, data: { active } });
+  revalidatePath("/admin/marketing");
+  revalidatePath("/");
+}
+
+export async function deleteBanner(formData: FormData) {
+  requireMarketing();
+  const id = Number(formData.get("id"));
+  if (!id) throw new Error("Banner inválido");
+  await db.banner.delete({ where: { id } });
+  revalidatePath("/admin/marketing");
+  revalidatePath("/");
+}

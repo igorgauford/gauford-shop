@@ -2,8 +2,11 @@ import AccessDenied from "@/components/admin/AccessDenied";
 import { getAdminSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
+  createBanner,
   createCoupon,
   createEvent,
+  deleteBanner,
+  toggleBanner,
   toggleCoupon,
   toggleEvent,
 } from "@/lib/marketing/actions";
@@ -31,9 +34,10 @@ export default async function MarketingPage() {
   const session = getAdminSession();
   if (!session || !can(session.role, "MARKETING")) return <AccessDenied />;
 
-  const [events, coupons] = await Promise.all([
+  const [events, coupons, banners] = await Promise.all([
     db.event.findMany({ orderBy: { startsAt: "desc" } }),
     db.coupon.findMany({ orderBy: { createdAt: "desc" } }),
+    db.banner.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }),
   ]);
 
   return (
@@ -203,6 +207,84 @@ export default async function MarketingPage() {
             </button>
           </form>
         </div>
+      </div>
+      <div className="mt-6 rounded-xl bg-white p-5 shadow">
+        <h2 className="mb-3 font-semibold text-[#0b1f3a]">
+          Banners da página inicial
+        </h2>
+        {banners.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            Nenhum banner ainda. Crie o primeiro abaixo — ele aparece na home,
+            logo depois da busca.
+          </p>
+        ) : (
+          <ul className="divide-y text-sm">
+            {banners.map((b) => (
+              <li key={b.id} className="flex items-center gap-3 py-2">
+                <div>
+                  <p className="font-medium">{b.title}</p>
+                  <p className="text-xs text-slate-500">
+                    {b.subtitle || "sem subtítulo"}
+                    {b.linkUrl ? ` · link: ${b.linkUrl}` : ""} · ordem{" "}
+                    {b.sortOrder}
+                  </p>
+                </div>
+                <form action={toggleBanner} className="ml-auto">
+                  <input type="hidden" name="id" value={b.id} />
+                  <input
+                    type="hidden"
+                    name="active"
+                    value={b.active ? "false" : "true"}
+                  />
+                  {toggleBtn(b.active, ["Ativo", "Inativo"])}
+                </form>
+                <form action={deleteBanner}>
+                  <input type="hidden" name="id" value={b.id} />
+                  <button
+                    type="submit"
+                    className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700"
+                  >
+                    Excluir
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form
+          action={createBanner}
+          className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2"
+        >
+          <label className="block text-sm font-medium">
+            Título *
+            <input name="title" required className={inputCls} placeholder="Ex.: Semana do Gamer" />
+          </label>
+          <label className="block text-sm font-medium">
+            Ordem de exibição
+            <input name="sortOrder" type="number" defaultValue={0} className={inputCls} />
+          </label>
+          <label className="block text-sm font-medium sm:col-span-2">
+            Subtítulo
+            <input name="subtitle" className={inputCls} placeholder="Ex.: Ofertas selecionadas com Pix" />
+          </label>
+          <label className="block text-sm font-medium">
+            URL da imagem (opcional)
+            <input name="imageUrl" type="url" className={inputCls} placeholder="https://…" />
+          </label>
+          <label className="block text-sm font-medium">
+            Link ao clicar (opcional)
+            <input name="linkUrl" className={inputCls} placeholder="/loja?ofertas=1" />
+          </label>
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              className="rounded bg-[#0b1f3a] px-4 py-2 font-semibold text-white"
+            >
+              Criar banner
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

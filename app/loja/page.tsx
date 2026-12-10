@@ -1,16 +1,19 @@
 import Link from "next/link";
 
 import ShopHeader from "@/components/shop/ShopHeader";
-
+import SiteFooter from "@/components/shop/SiteFooter";
+import { brl } from "@/components/shop/ProductMiniCard";
+import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
+import { toggleFavorite } from "@/lib/shop/actions";
 
 export const dynamic = "force-dynamic";
 
-function brl(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
+function parseReaisParam(v?: string): number | null {
+  if (!v) return null;
+  const n = Number(v.replace(/\./g, "").replace(",", "."));
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
 }
 
 export default async function LojaPage({
@@ -23,39 +26,78 @@ export default async function LojaPage({
     ofertas?: string;
     vendidos?: string;
     novidades?: string;
+    ordenar?: string;
+    precoMin?: string;
+    precoMax?: string;
+    marca?: string;
   };
 }) {
-  const categories = await db.category.findMany({
-    where: {
-      active: true,
-      products: { some: { status: "ACTIVE" } },
-    },
-    orderBy: { name: "asc" },
-  });
-
-  // A categoria selecionada é resolvida entre TODAS as categorias ativas,
-  // para um menu como "Games" funcionar mesmo antes de ter produtos.
   const allCategories = await db.category.findMany({
     where: { active: true },
     orderBy: { name: "asc" },
+    include: { children: { where: { active: true } } },
   });
+  const parents = allCategories.filter((c) => !c.parentId);
+  // Chips de categorias com produtos: pais (a subcategoria aparece ao abrir o pai).
+  const categoriesWithProducts = await db.category.findMany({
+    where: { active: true, products: { some: { status: "ACTIVE" } } },
+    select: { id: true },
+  });
+  const withProducts = new Set(categoriesWithProducts.map((c) => c.id));
 
   const selected = searchParams.categoria
     ? allCategories.find((c) => c.slug === searchParams.categoria)
     : undefined;
+  const selectedParent = selected
+    ? selected.parentId
+      ? allCategories.find((c) => c.id === selected.parentId)
+      : selected
+    : undefined;
+  const childIds =
+    selectedParent?.children.map((c) => c.id) ??
+    (selected ? [] : []);
+  const categoryFilterIds = selected
+    ? [selected.id, ...(selected.parentId ? [] : childIds)]
+    : undefined;
+
+  const brandsRows = await db.marketplaceProduct.findMany({
+    where: { status: "ACTIVE", brand: { not: null } },
+    select: { brand: true },
+    distinct: ["brand"],
+    orderBy: { brand: "asc" },
+  });
+  const brands = brandsRows.map((b) => b.brand!).filter(Boolean);
+
+  const priceMin = parseReaisParam(searchParams.precoMin);
+  const priceMax = parseReaisParam(searchParams.precoMax);
+  const ordenar = searchParams.ordenar || (searchParams.vendidos ? "vendidos" : "");
 
   let products = await db.marketplaceProduct.findMany({
     where: {
       status: "ACTIVE",
-      ...(selected ? { categoryId: selected.id } : {}),
+      ...(categoryFilterIds ? { categoryId: { in: categoryFilterIds } } : {}),
       ...(searchParams.destaques ? { featured: true } : {}),
+      ...(searchParams.marca ? { brand: searchParams.marca } : {}),
+      ...(priceMin != null || priceMax != null
+        ? {
+            salePriceCents: {
+              ...(priceMin != null ? { gte: priceMin } : {}),
+              ...(priceMax != null ? { lte: priceMax } : {}),
+            },
+          }
+        : {}),
       ...(searchParams.q
         ? { title: { contains: searchParams.q, mode: "insensitive" as const } }
         : {}),
     },
-    orderBy: searchParams.novidades
-      ? [{ createdAt: "desc" }]
-      : [{ featured: "desc" }, { updatedAt: "desc" }],
+    orderBy:
+      ordenar === "menor-preco"
+        ? [{ salePriceCents: "asc" }]
+        : ordenar === "maior-preco"
+          ? [{ salePriceCents: "desc" }]
+          : ordenar === "novidades" || searchParams.novidades
+            ? [{ createdAt: "desc" }]
+            : [{ featured: "desc" }, { updatedAt: "desc" }],
     include: {
       categoryRef: true,
       priceHistory: { orderBy: { createdAt: "desc" }, take: 2 },
@@ -63,7 +105,7 @@ export default async function LojaPage({
   });
 
   // Mais vendidos: ordena pela quantidade vendida (pedidos não cancelados).
-  if (searchParams.vendidos) {
+  if (ordenar === "vendidos") {
     const items = await db.orderItem.findMany({
       select: {
         productId: true,
@@ -94,12 +136,29 @@ export default async function LojaPage({
     });
   }
 
+  const session = getCustomerSession();
+  const favoriteIds = session
+    ? new Set(
+        (
+          await db.favorite.findMany({
+            where: { customerId: session.customerId },
+            select: { productId: true },
+          })
+        ).map((f) => f.productId),
+      )
+    : new Set<number>();
+
   const chip = (active: boolean) =>
     `rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
       active
         ? "bg-amber-500 text-[#0b1f3a]"
         : "bg-white/10 text-white hover:bg-white/20"
     }`;
+
+  const inputCls =
+    "rounded bg-white/10 px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500";
+  const selectCls =
+    "rounded bg-white/10 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 [&>option]:text-slate-900";
 
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
@@ -128,7 +187,7 @@ export default async function LojaPage({
             name="q"
             defaultValue={searchParams.q || ""}
             placeholder="Buscar produto…"
-            className="w-full rounded bg-white/10 px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className={`w-full ${inputCls}`}
           />
           <button
             type="submit"
@@ -142,15 +201,17 @@ export default async function LojaPage({
           <Link href="/loja" className={chip(!selected && !searchParams.destaques)}>
             Todos
           </Link>
-          {categories.map((c) => (
-            <Link
-              key={c.id}
-              href={`/loja?categoria=${c.slug}`}
-              className={chip(selected?.id === c.id)}
-            >
-              {c.name}
-            </Link>
-          ))}
+          {parents
+            .filter((c) => withProducts.has(c.id) || c.children.some((ch) => withProducts.has(ch.id)) || selectedParent?.id === c.id)
+            .map((c) => (
+              <Link
+                key={c.id}
+                href={`/loja?categoria=${c.slug}`}
+                className={chip(selectedParent?.id === c.id && !selected?.parentId)}
+              >
+                {c.name}
+              </Link>
+            ))}
           <Link href="/loja?destaques=1" className={chip(!!searchParams.destaques)}>
             Tesouros
           </Link>
@@ -158,6 +219,93 @@ export default async function LojaPage({
             Ofertas
           </Link>
         </div>
+
+        {selectedParent && selectedParent.children.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs uppercase tracking-wide text-slate-400">
+              {selectedParent.name}:
+            </span>
+            <Link
+              href={`/loja?categoria=${selectedParent.slug}`}
+              className={chip(!selected?.parentId)}
+            >
+              Todas
+            </Link>
+            {selectedParent.children.map((c) => (
+              <Link
+                key={c.id}
+                href={`/loja?categoria=${c.slug}`}
+                className={chip(selected?.id === c.id)}
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        <form
+          method="get"
+          className="mt-5 flex flex-wrap items-end gap-3 rounded-xl bg-white/5 p-4"
+        >
+          {searchParams.categoria && (
+            <input type="hidden" name="categoria" value={searchParams.categoria} />
+          )}
+          {searchParams.q && <input type="hidden" name="q" value={searchParams.q} />}
+          {searchParams.destaques && <input type="hidden" name="destaques" value="1" />}
+          {searchParams.ofertas && <input type="hidden" name="ofertas" value="1" />}
+          {brands.length > 0 && (
+            <label className="block text-xs font-medium text-slate-300">
+              Marca
+              <select name="marca" defaultValue={searchParams.marca || ""} className={`mt-1 block ${selectCls}`}>
+                <option value="">Todas</option>
+                {brands.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="block text-xs font-medium text-slate-300">
+            Preço mín. (R$)
+            <input
+              name="precoMin"
+              inputMode="decimal"
+              placeholder="0,00"
+              defaultValue={searchParams.precoMin || ""}
+              className={`mt-1 block w-28 ${inputCls}`}
+            />
+          </label>
+          <label className="block text-xs font-medium text-slate-300">
+            Preço máx. (R$)
+            <input
+              name="precoMax"
+              inputMode="decimal"
+              placeholder="999,99"
+              defaultValue={searchParams.precoMax || ""}
+              className={`mt-1 block w-28 ${inputCls}`}
+            />
+          </label>
+          <label className="block text-xs font-medium text-slate-300">
+            Ordenar por
+            <select name="ordenar" defaultValue={ordenar} className={`mt-1 block ${selectCls}`}>
+              <option value="">Relevância</option>
+              <option value="menor-preco">Menor preço</option>
+              <option value="maior-preco">Maior preço</option>
+              <option value="novidades">Novidades</option>
+              <option value="vendidos">Mais vendidos</option>
+            </select>
+          </label>
+          <button
+            type="submit"
+            className="rounded bg-amber-500 px-4 py-2 text-sm font-semibold text-[#0b1f3a]"
+          >
+            Filtrar
+          </button>
+          <Link href="/favoritos" className="text-sm text-amber-400 hover:underline">
+            ❤️ Meus favoritos
+          </Link>
+        </form>
 
         {products.length === 0 ? (
           <p className="mt-10 rounded-xl bg-white/5 p-6 text-slate-300">
@@ -167,57 +315,79 @@ export default async function LojaPage({
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {products.map((p) => (
-              <Link
+              <div
                 key={p.id}
-                href={`/loja/${p.id}`}
-                className="group overflow-hidden rounded-xl bg-white text-slate-900 shadow transition-transform hover:-translate-y-0.5"
+                className="relative flex flex-col overflow-hidden rounded-xl bg-white text-slate-900 shadow transition-transform hover:-translate-y-0.5"
               >
-                {p.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={p.imageUrl}
-                    alt={p.title}
-                    className="h-40 w-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="flex h-40 w-full items-center justify-center bg-slate-200 text-4xl">
-                    📦
+                <form action={toggleFavorite} className="absolute right-2 top-2 z-10">
+                  <input type="hidden" name="productId" value={p.id} />
+                  <button
+                    type="submit"
+                    title={favoriteIds.has(p.id) ? "Remover dos favoritos" : "Salvar nos favoritos"}
+                    className="rounded-full bg-white/90 px-2 py-1 text-sm shadow"
+                  >
+                    {favoriteIds.has(p.id) ? "❤️" : "🤍"}
+                  </button>
+                </form>
+                <Link href={`/loja/${p.id}`} className="group block">
+                  {p.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.imageUrl}
+                      alt={p.title}
+                      className="h-40 w-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="flex h-40 w-full items-center justify-center bg-slate-200 text-4xl">
+                      📦
+                    </div>
+                  )}
+                  <div className="p-3 pb-0">
+                    {p.categoryRef && (
+                      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                        {p.categoryRef.name}
+                        {p.brand ? ` · ${p.brand}` : ""}
+                      </p>
+                    )}
+                    <p className="mt-0.5 line-clamp-2 min-h-10 font-medium leading-snug">
+                      {p.title}
+                    </p>
+                    {oldPrice.has(p.id) && (
+                      <p className="mt-2 text-sm text-slate-400 line-through">
+                        {brl(oldPrice.get(p.id)!)}
+                      </p>
+                    )}
+                    <p className="mt-1 text-lg font-bold text-[#0b1f3a]">
+                      {brl(p.salePriceCents)}
+                    </p>
+                    {p.estimatedDays != null && (
+                      <p className="text-xs text-slate-500">
+                        Entrega estimada: {p.estimatedDays} dia(s)
+                      </p>
+                    )}
+                    {p.stock != null && p.stock <= 3 && p.stock > 0 && (
+                      <p className="text-xs font-semibold text-amber-600">
+                        Restam só {p.stock}!
+                      </p>
+                    )}
                   </div>
-                )}
-                <div className="p-3">
-                  {p.categoryRef && (
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                      {p.categoryRef.name}
-                    </p>
-                  )}
-                  <p className="mt-0.5 line-clamp-2 min-h-10 font-medium leading-snug">
-                    {p.title}
-                  </p>
-                  {oldPrice.has(p.id) && (
-                    <p className="mt-2 text-sm text-slate-400 line-through">
-                      {brl(oldPrice.get(p.id)!)}
-                    </p>
-                  )}
-                  <p className="mt-2 text-lg font-bold text-[#0b1f3a]">
-                    {brl(p.salePriceCents)}
-                  </p>
-                  {p.estimatedDays != null && (
-                    <p className="text-xs text-slate-500">
-                      Entrega estimada: {p.estimatedDays} dia(s)
-                    </p>
-                  )}
-                  {p.stock != null && p.stock <= 3 && p.stock > 0 && (
-                    <p className="text-xs font-semibold text-amber-600">
-                      Restam só {p.stock}!
-                    </p>
-                  )}
+                </Link>
+                <div className="mt-auto p-3 pt-2">
+                  <Link
+                    href={`/comparar?ids=${p.id}`}
+                    className="text-xs font-semibold text-slate-500 hover:text-[#0b1f3a]"
+                  >
+                    ⚖️ Comparar
+                  </Link>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
