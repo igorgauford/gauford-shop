@@ -205,7 +205,7 @@ export default function KakeleCoinsContent({ item }: ComponentProps) {
   return (
     <div className="flex h-full w-full max-w-[90vw] flex-col">
       <div className="flex flex-col items-center justify-center gap-16">
-        <motion.div className="relative mt-40 flex w-fit flex-col items-center">
+        <motion.div className="relative mt-60 flex w-fit flex-col items-center">
           <div className="absolute inset-0 max-w-[90vw]">
             <GenericProductSlider
               maxValue={item.amount}
@@ -396,7 +396,7 @@ export function KakeleCoinsContentEmpty({}) {
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex flex-col items-center justify-center gap-16">
-        <motion.div className="relative mt-40 flex w-fit flex-col items-center">
+        <motion.div className="relative mt-60 flex w-fit flex-col items-center">
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: "url(/kakele/interior_table.png)" }}
@@ -434,7 +434,7 @@ export function KakeleCoinsContentSkeleton({}) {
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex flex-col items-center justify-center gap-16">
-        <motion.div className="relative mt-40 flex w-fit flex-col items-center">
+        <motion.div className="relative mt-60 flex w-fit flex-col items-center">
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: "url(/kakele/interior_table.png)" }}
