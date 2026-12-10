@@ -19,7 +19,6 @@ export const MENU_ITEMS: MenuItem[] = [
   { key: "categorias", title: "Categorias", img: "/kakele/menu2/categorias.png", href: "/loja" },
   { key: "ofertas", title: "Ofertas", img: "/kakele/menu2/ofertas.png", href: "/loja?ofertas=1" },
   { key: "tesouros", title: "Tesouros", img: "/kakele/menu2/tesouros.png", href: "/loja?destaques=1" },
-  { key: "coins", title: "Coins", img: "/kakele/menu2/coins.png", href: "/coins" },
   { key: "conta", title: "Minha conta", img: "/kakele/menu2/conta.png", href: "/minha-conta" },
   { key: "pedidos", title: "Meus pedidos", img: "/kakele/menu2/pedidos.png", href: "/meus-pedidos" },
   { key: "suporte", title: "Suporte", img: "/kakele/menu2/suporte.png", href: "/suporte" },

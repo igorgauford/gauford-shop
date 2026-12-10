@@ -24,14 +24,14 @@ export default function ProductCard({ item, index }: ComponentProps) {
       transition={{ duration: 0.3 }}
       className="flex shrink-0 flex-col"
     >
-      <p className="botton-0 relative animate-pulse whitespace-nowrap text-center text-[10px] font-bold sm:text-xs lg:text-sm">
+      <p className="botton-0 relative whitespace-nowrap text-center text-[10px] font-bold sm:text-xs lg:text-sm">
         {item.title}
       </p>
       <TransitionLink href={item.href}>
         <Card
           shadow="sm"
           key={index}
-          className="mb-4 h-12 w-12 transform animate-pulse bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
+          className="mb-4 h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
         >
           <CardBody className="flex items-center overflow-hidden bg-none p-0">
             <Image
@@ -62,13 +62,13 @@ export function ProductCardDisabled({ item, index }: ComponentProps) {
       transition={{ duration: 0.3 }}
       className="flex shrink-0 flex-col"
     >
-      <p className="botton-0 relative animate-pulse whitespace-nowrap text-center text-[10px] font-bold sm:text-xs lg:text-sm">
+      <p className="botton-0 relative whitespace-nowrap text-center text-[10px] font-bold sm:text-xs lg:text-sm">
         {item.title}
       </p>
       <Card
         shadow="sm"
         key={index}
-        className="mb-4 h-12 w-12 transform animate-pulse bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
+        className="mb-4 h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
       >
         <CardBody className="flex items-center overflow-hidden bg-none p-0">
           <Image
