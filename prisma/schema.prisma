@@ -33,3 +33,234 @@ model KakeleCoinTransaction {
   product_price     Int
   createdAt DateTime @default(now())
 }
+
+// ---------------------------------------------------------------------------
+// Gauford Marketplace (Etapa 2) — modelos novos; os modelos acima não mudam.
+// Valores monetários novos são sempre em centavos (Int).
+// ---------------------------------------------------------------------------
+
+enum SupplierKind {
+  MARKETPLACE
+  DIRECT
+  PARTNER
+}
+
+enum IntegrationMode {
+  AFFILIATE
+  MANUAL
+  API_CATALOG
+  API_FULL
+}
+
+enum MarketplaceProductStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  OUT_OF_STOCK
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  SUPPLIER_PENDING
+  SUPPLIER_ORDERED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+  NEEDS_REVIEW
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  REFUNDED
+  CHARGEBACK
+  FAILED
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+  DEBIT_CARD
+  BOLETO
+  CRYPTO
+}
+
+model Supplier {
+  id              Int             @id @default(autoincrement())
+  name            String          @unique
+  kind            SupplierKind    @default(MARKETPLACE)
+  integrationMode IntegrationMode @default(MANUAL)
+  active          Boolean         @default(false)
+  baseUrl         String?
+  credentialsEnc  String?
+  marginPercent   Float?
+  fixedFeeCents   Int?
+  notes           String?
+  lastSyncAt      DateTime?
+  lastError       String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  products MarketplaceProduct[]
+  orders   Order[]
+  logs     IntegrationLog[]
+}
+
+model MarketplaceProduct {
+  id                Int                      @id @default(autoincrement())
+  sku               String                   @unique
+  supplierId        Int
+  supplier          Supplier                 @relation(fields: [supplierId], references: [id])
+  supplierProductId String?
+  sourceUrl         String
+  title             String
+  description       String?
+  imageUrl          String?
+  category          String?
+  costCents         Int
+  shippingCents     Int                      @default(0)
+  salePriceCents    Int
+  status            MarketplaceProductStatus @default(DRAFT)
+  stock             Int?
+  estimatedDays     Int?
+  lastCheckedAt     DateTime?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  priceHistory PriceHistory[]
+  orderItems   OrderItem[]
+}
+
+model PriceHistory {
+  id             Int                @id @default(autoincrement())
+  productId      Int
+  product        MarketplaceProduct @relation(fields: [productId], references: [id])
+  costCents      Int
+  salePriceCents Int
+  reason         String
+  createdAt      DateTime           @default(now())
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  code            String      @unique
+  customerName    String
+  customerEmail   String
+  customerPhone   String?
+  addressStreet   String
+  addressNumber   String
+  addressExtra    String?
+  addressDistrict String?
+  addressCity     String
+  addressState    String
+  addressZip      String
+  supplierId      Int?
+  supplier        Supplier?   @relation(fields: [supplierId], references: [id])
+  subtotalCents   Int
+  shippingCents   Int         @default(0)
+  totalCents      Int
+  status          OrderStatus @default(PENDING_PAYMENT)
+  supplierOrderId String?
+  carrier         String?
+  trackingCode    String?
+  trackingStatus  String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  items    OrderItem[]
+  payments Payment[]
+}
+
+model OrderItem {
+  id             Int                 @id @default(autoincrement())
+  orderId        Int
+  order          Order               @relation(fields: [orderId], references: [id])
+  productId      Int?
+  product        MarketplaceProduct? @relation(fields: [productId], references: [id])
+  title          String
+  quantity       Int
+  unitCostCents  Int
+  unitPriceCents Int
+}
+
+model Payment {
+  id               Int            @id @default(autoincrement())
+  orderId          Int
+  order            Order          @relation(fields: [orderId], references: [id])
+  provider         String         @default("PAGBANK")
+  providerOrderId  String?
+  providerChargeId String?
+  referenceId      String         @unique
+  method           PaymentMethod?
+  status           PaymentStatus  @default(PENDING)
+  grossCents       Int
+  feeCents         Int?
+  netCents         Int?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model IntegrationLog {
+  id         Int       @id @default(autoincrement())
+  supplierId Int?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id])
+  scope      String
+  level      String    @default("INFO")
+  message    String
+  createdAt  DateTime  @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Módulo financeiro e privacidade (especificações de 2026-12-09).
+// Valores em centavos. LedgerEntry.amountCents é assinado:
+// positivo = entrada, negativo = saída. `realized=false` marca previsão/
+// reserva, que NUNCA entra nos totais de resultado realizado.
+// ---------------------------------------------------------------------------
+
+enum LedgerEntryType {
+  SALE
+  GATEWAY_FEE
+  SUPPLIER_COST
+  SHIPPING
+  TAX
+  OPERATING_EXPENSE
+  REFUND
+  CHARGEBACK
+}
+
+model LedgerEntry {
+  id          Int             @id @default(autoincrement())
+  orderId     Int?
+  paymentId   Int?
+  type        LedgerEntryType
+  amountCents Int
+  realized    Boolean         @default(true)
+  description String
+  createdAt   DateTime        @default(now())
+}
+
+model PricingConfig {
+  id                   Int      @id @default(1)
+  minMarginPercent     Float    @default(0)
+  desiredMarginPercent Float    @default(0)
+  markupPercent        Float?
+  minPriceCents        Int?
+  roundingStepCents    Int      @default(10)
+  gatewayFeePercent    Float    @default(0)
+  gatewayFixedFeeCents Int      @default(0)
+  taxPercent           Float    @default(0)
+  updatedAt            DateTime @updatedAt
+}
+
+model AdminAccessLog {
+  id        Int      @id @default(autoincrement())
+  email     String?
+  path      String
+  action    String
+  success   Boolean
+  createdAt DateTime @default(now())
+}
