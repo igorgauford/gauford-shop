@@ -13,12 +13,12 @@ export default function ProductsContainer() {
         className="z-99 absolute top-0 flex w-32 cursor-pointer items-center justify-center"
       >
         <Image
-          className=""
-          src="/kakele/logo.png"
+          className="rounded-3xl shadow-xl"
+          src="/logo-face.png"
           width={200}
           height={200}
           quality={100}
-          alt=""
+          alt="Gauford"
         />
       </TransitionLink>
       <KakeleCoinsContainer />

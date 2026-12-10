@@ -18,12 +18,12 @@ export default function Home() {
             className="absolute top-0 z-10 flex w-32 items-center justify-center"
           >
             <Image
-              className="pointer-events-none"
-              src="/kakele/logo.png"
+              className="pointer-events-none rounded-3xl shadow-xl"
+              src="/logo-face.png"
               width={200}
               height={200}
               quality={100}
-              alt=""
+              alt="Gauford"
             />
           </TransitionLink>
           <KakeleCoinsContainer />
