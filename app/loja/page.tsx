@@ -5,6 +5,10 @@ import SiteFooter from "@/components/shop/SiteFooter";
 import { brl } from "@/components/shop/ProductMiniCard";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
+import {
+  getAllActiveCategories,
+  getAllActiveProducts,
+} from "@/lib/shop/queries";
 import { toggleFavorite } from "@/lib/shop/actions";
 import { addToCart } from "@/lib/cart/actions";
 
@@ -33,18 +37,20 @@ export default async function LojaPage({
     marca?: string;
   };
 }) {
-  const allCategories = await db.category.findMany({
-    where: { active: true },
-    orderBy: { name: "asc" },
-    include: { children: { where: { active: true } } },
-  });
+  // Catalogo vem do cache (tag "catalog", 60s): categorias e produtos
+  // sao buscados uma unica vez e os filtros/ordenacao acontecem em
+  // memoria — a pagina nao espera varias consultas seguidas ao banco.
+  const [allCategories, allActiveProducts] = await Promise.all([
+    getAllActiveCategories(),
+    getAllActiveProducts(),
+  ]);
   const parents = allCategories.filter((c) => !c.parentId);
   // Chips de categorias com produtos: pais (a subcategoria aparece ao abrir o pai).
-  const categoriesWithProducts = await db.category.findMany({
-    where: { active: true, products: { some: { status: "ACTIVE" } } },
-    select: { id: true },
-  });
-  const withProducts = new Set(categoriesWithProducts.map((c) => c.id));
+  const withProducts = new Set(
+    allActiveProducts
+      .map((p) => p.categoryId)
+      .filter((id): id is number => id != null),
+  );
 
   const selected = searchParams.categoria
     ? allCategories.find((c) => c.slug === searchParams.categoria)
@@ -61,49 +67,46 @@ export default async function LojaPage({
     ? [selected.id, ...(selected.parentId ? [] : childIds)]
     : undefined;
 
-  const brandsRows = await db.marketplaceProduct.findMany({
-    where: { status: "ACTIVE", brand: { not: null } },
-    select: { brand: true },
-    distinct: ["brand"],
-    orderBy: { brand: "asc" },
-  });
-  const brands = brandsRows.map((b) => b.brand!).filter(Boolean);
+  const brands = Array.from(
+    new Set(
+      allActiveProducts
+        .map((p) => p.brand)
+        .filter((b): b is string => !!b),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
 
   const priceMin = parseReaisParam(searchParams.precoMin);
   const priceMax = parseReaisParam(searchParams.precoMax);
   const ordenar = searchParams.ordenar || (searchParams.vendidos ? "vendidos" : "");
 
-  let products = await db.marketplaceProduct.findMany({
-    where: {
-      status: "ACTIVE",
-      ...(categoryFilterIds ? { categoryId: { in: categoryFilterIds } } : {}),
-      ...(searchParams.destaques ? { featured: true } : {}),
-      ...(searchParams.marca ? { brand: searchParams.marca } : {}),
-      ...(priceMin != null || priceMax != null
-        ? {
-            salePriceCents: {
-              ...(priceMin != null ? { gte: priceMin } : {}),
-              ...(priceMax != null ? { lte: priceMax } : {}),
-            },
-          }
-        : {}),
-      ...(searchParams.q
-        ? { title: { contains: searchParams.q, mode: "insensitive" as const } }
-        : {}),
-    },
-    orderBy:
-      ordenar === "menor-preco"
-        ? [{ salePriceCents: "asc" }]
-        : ordenar === "maior-preco"
-          ? [{ salePriceCents: "desc" }]
-          : ordenar === "novidades" || searchParams.novidades
-            ? [{ createdAt: "desc" }]
-            : [{ featured: "desc" }, { updatedAt: "desc" }],
-    include: {
-      categoryRef: true,
-      priceHistory: { orderBy: { createdAt: "desc" }, take: 2 },
-    },
+  const timeOf = (v: unknown) => new Date(v as string).getTime();
+  const q = searchParams.q?.toLowerCase();
+  let products = allActiveProducts.filter((p) => {
+    if (
+      categoryFilterIds &&
+      !(p.categoryId != null && categoryFilterIds.includes(p.categoryId))
+    )
+      return false;
+    if (searchParams.destaques && !p.featured) return false;
+    if (searchParams.marca && p.brand !== searchParams.marca) return false;
+    if (priceMin != null && p.salePriceCents < priceMin) return false;
+    if (priceMax != null && p.salePriceCents > priceMax) return false;
+    if (q && !p.title.toLowerCase().includes(q)) return false;
+    return true;
   });
+  if (ordenar === "menor-preco") {
+    products = [...products].sort((a, b) => a.salePriceCents - b.salePriceCents);
+  } else if (ordenar === "maior-preco") {
+    products = [...products].sort((a, b) => b.salePriceCents - a.salePriceCents);
+  } else if (ordenar === "novidades" || searchParams.novidades) {
+    products = [...products].sort((a, b) => timeOf(b.createdAt) - timeOf(a.createdAt));
+  } else {
+    products = [...products].sort(
+      (a, b) =>
+        Number(b.featured) - Number(a.featured) ||
+        timeOf(b.updatedAt) - timeOf(a.updatedAt),
+    );
+  }
 
   // Mais vendidos: ordena pela quantidade vendida (pedidos não cancelados).
   if (ordenar === "vendidos") {

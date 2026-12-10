@@ -22,7 +22,7 @@ export default function BoatContainer() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5, delay: 0.3 }}
-        className="absolute top-[-5rem] ml-40 md:top-[-2rem] md:ml-56"
+        className="absolute top-[-5rem] ml-40 md:top-[-2rem] md:ml-56 lg:ml-72"
       >
         <NPCDialog
           direction="left"

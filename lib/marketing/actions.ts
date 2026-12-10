@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import type { CouponType } from "@prisma/client";
 
 import { getAdminSession } from "@/lib/auth";
@@ -88,6 +88,7 @@ export async function toggleCoupon(formData: FormData) {
 /* -------------------------------- Banners -------------------------------- */
 
 export async function createBanner(formData: FormData) {
+  revalidateTag("catalog");
   requireMarketing();
   const title = String(formData.get("title") || "").trim();
   if (!title) throw new Error("Informe o título do banner");
@@ -105,6 +106,7 @@ export async function createBanner(formData: FormData) {
 }
 
 export async function toggleBanner(formData: FormData) {
+  revalidateTag("catalog");
   requireMarketing();
   const id = Number(formData.get("id"));
   const active = formData.get("active") === "true";
@@ -115,6 +117,7 @@ export async function toggleBanner(formData: FormData) {
 }
 
 export async function deleteBanner(formData: FormData) {
+  revalidateTag("catalog");
   requireMarketing();
   const id = Number(formData.get("id"));
   if (!id) throw new Error("Banner inválido");

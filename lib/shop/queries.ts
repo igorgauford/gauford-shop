@@ -1,4 +1,15 @@
+import { unstable_cache } from "next/cache";
+
 import { db } from "@/lib/db";
+
+/**
+ * Cache do catalogo (60s + invalidacao pela tag "catalog" nas acoes do
+ * painel). As paginas publicas consultavam o banco varias vezes por
+ * visita; com o cache, a navegacao fica muito mais rapida. Os campos de
+ * data voltam como texto apos o cache — nenhuma tela chama metodos de
+ * Date nesses dados (so ordenacao/leitura de valores).
+ */
+const cacheOpts = { tags: ["catalog"], revalidate: 60 };
 
 const includeCard = {
   categoryRef: true,
@@ -6,7 +17,7 @@ const includeCard = {
 };
 
 /** Produtos em destaque (Tesouros). */
-export async function getFeatured(limit = 8) {
+async function featuredQuery(limit = 8) {
   return db.marketplaceProduct.findMany({
     where: { status: "ACTIVE", featured: true },
     orderBy: [{ updatedAt: "desc" }],
@@ -16,7 +27,7 @@ export async function getFeatured(limit = 8) {
 }
 
 /** Ofertas: preço atual menor que o registro anterior de preço. */
-export async function getOffers(limit = 8) {
+async function offersQuery(limit = 8) {
   const products = await db.marketplaceProduct.findMany({
     where: { status: "ACTIVE" },
     orderBy: [{ updatedAt: "desc" }],
@@ -32,7 +43,7 @@ export async function getOffers(limit = 8) {
 }
 
 /** Mais vendidos: quantidade vendida em pedidos não cancelados. */
-export async function getBestSellers(limit = 8) {
+async function bestSellersQuery(limit = 8) {
   const items = await db.orderItem.findMany({
     select: {
       productId: true,
@@ -55,7 +66,7 @@ export async function getBestSellers(limit = 8) {
 }
 
 /** Novidades: cadastrados mais recentemente. */
-export async function getNewest(limit = 8) {
+async function newestQuery(limit = 8) {
   return db.marketplaceProduct.findMany({
     where: { status: "ACTIVE" },
     orderBy: [{ createdAt: "desc" }],
@@ -103,3 +114,53 @@ export function oldPriceOf(p: {
     ? prev.salePriceCents
     : null;
 }
+
+export const getFeatured = unstable_cache(featuredQuery, ["catalog-featured"], cacheOpts);
+export const getOffers = unstable_cache(offersQuery, ["catalog-offers"], cacheOpts);
+export const getBestSellers = unstable_cache(bestSellersQuery, ["catalog-best-sellers"], cacheOpts);
+export const getNewest = unstable_cache(newestQuery, ["catalog-newest"], cacheOpts);
+
+/** Banners ativos da home. */
+export const getActiveBanners = unstable_cache(
+  async () =>
+    db.banner.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    }),
+  ["catalog-banners"],
+  cacheOpts,
+);
+
+/** Categorias raiz ativas (chips da home). */
+export const getRootCategories = unstable_cache(
+  async () =>
+    db.category.findMany({
+      where: { active: true, parentId: null },
+      orderBy: { name: "asc" },
+    }),
+  ["catalog-root-categories"],
+  cacheOpts,
+);
+
+/** Todas as categorias ativas com as filhas (pagina da loja). */
+export const getAllActiveCategories = unstable_cache(
+  async () =>
+    db.category.findMany({
+      where: { active: true },
+      orderBy: { name: "asc" },
+      include: { children: { where: { active: true } } },
+    }),
+  ["catalog-categories"],
+  cacheOpts,
+);
+
+/** Todos os produtos ACTIVE com os dados do card (pagina da loja filtra em memoria). */
+export const getAllActiveProducts = unstable_cache(
+  async () =>
+    db.marketplaceProduct.findMany({
+      where: { status: "ACTIVE" },
+      include: includeCard,
+    }),
+  ["catalog-products"],
+  cacheOpts,
+);

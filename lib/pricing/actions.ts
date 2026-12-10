@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getAdminSession } from "@/lib/auth";
@@ -69,6 +69,7 @@ export async function savePricingConfig(formData: FormData) {
  * de proteção: produto ativo com margem abaixo da mínima é pausado.
  */
 export async function recalculatePrices() {
+  revalidateTag("catalog");
   requirePricing();
   const config = await getPricingConfig();
   const products = await db.marketplaceProduct.findMany({

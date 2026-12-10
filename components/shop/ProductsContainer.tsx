@@ -27,7 +27,7 @@ export default function ProductsContainer() {
         exit={{ opacity: 0, scale: 0.8 }}
         className="flex h-full w-full max-w-[80vw] flex-col items-center"
       >
-        <div className="absolute top-0 z-10 flex w-52 cursor-pointer items-center justify-center">
+        <div className="absolute top-0 z-10 flex w-52 cursor-pointer items-center justify-center lg:relative lg:w-44">
           <Image unoptimized
             className="pointer-events-none drop-shadow-xl"
             src="/logo.png"

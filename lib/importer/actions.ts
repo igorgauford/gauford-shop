@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
+
 import { redirect } from "next/navigation";
 
 import { getAdminSession } from "@/lib/auth";
@@ -34,6 +36,7 @@ function titleFromUrl(sourceUrl: string): string {
 }
 
 export async function importFromUrl(formData: FormData) {
+  revalidateTag("catalog");
   const session = getAdminSession();
   if (!session || !can(session.role, "IMPORTAR")) {
     throw new Error("Acesso negado");
@@ -85,6 +88,7 @@ export async function importFromUrl(formData: FormData) {
  * (mesmo link) e links inválidos, e volta com o resumo na URL.
  */
 export async function importBatch(formData: FormData) {
+  revalidateTag("catalog");
   const session = getAdminSession();
   if (!session || !can(session.role, "IMPORTAR")) {
     throw new Error("Acesso negado");

@@ -3,13 +3,14 @@ import Link from "next/link";
 import SceneHome from "@/components/pages/home/SceneHome";
 import ProductMiniCard from "@/components/shop/ProductMiniCard";
 import SiteFooter from "@/components/shop/SiteFooter";
-import { db } from "@/lib/db";
 import {
+  getActiveBanners,
   getBestSellers,
   getFeatured,
   getNewest,
   getOffers,
   getRecommended,
+  getRootCategories,
 } from "@/lib/shop/queries";
 
 export const dynamic = "force-dynamic";
@@ -49,14 +50,8 @@ function ProductSection({
 export default async function Home() {
   const [banners, categories, featured, offers, sellers, newest] =
     await Promise.all([
-      db.banner.findMany({
-        where: { active: true },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-      }),
-      db.category.findMany({
-        where: { active: true, parentId: null },
-        orderBy: { name: "asc" },
-      }),
+      getActiveBanners(),
+      getRootCategories(),
       getFeatured(8),
       getOffers(8),
       getBestSellers(8),

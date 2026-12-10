@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import type { MarketplaceProductStatus } from "@prisma/client";
 
@@ -44,6 +44,7 @@ function slugify(name: string): string {
 /* ------------------------------- Categorias ------------------------------ */
 
 export async function createCategory(formData: FormData) {
+  revalidateTag("catalog");
   requireArea("CATEGORIAS");
   const name = String(formData.get("name") || "").trim();
   if (!name) throw new Error("Informe o nome da categoria");
@@ -54,6 +55,7 @@ export async function createCategory(formData: FormData) {
 }
 
 export async function toggleCategory(formData: FormData) {
+  revalidateTag("catalog");
   requireArea("CATEGORIAS");
   const id = Number(formData.get("id"));
   const active = formData.get("active") === "true";
@@ -66,6 +68,7 @@ export async function toggleCategory(formData: FormData) {
 /* -------------------------------- Produtos ------------------------------- */
 
 export async function saveProduct(formData: FormData) {
+  revalidateTag("catalog");
   requireArea("PRODUTOS");
   const id = parseIntOrNull(formData.get("id"));
   const supplierId = parseIntOrNull(formData.get("supplierId"));
@@ -167,6 +170,7 @@ export async function saveProduct(formData: FormData) {
 }
 
 export async function setProductStatus(formData: FormData) {
+  revalidateTag("catalog");
   requireArea("PRODUTOS");
   const id = Number(formData.get("id"));
   const status = String(formData.get("status") || "") as MarketplaceProductStatus;
