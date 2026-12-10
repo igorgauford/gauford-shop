@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { formatCpfPartial, isValidCpf } from "@/lib/customers/cpf";
 
 const inputCls =
   "mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900";
@@ -11,8 +14,12 @@ export default function AuthForms() {
   const [tab, setTab] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cpf, setCpf] = useState("");
 
-  async function submit(path: string, payload: Record<string, string>) {
+  async function submit(
+    path: string,
+    payload: Record<string, string | boolean>,
+  ) {
     setBusy(true);
     setError("");
     try {
@@ -100,11 +107,26 @@ export default function AuthForms() {
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
+            const password = String(f.get("password") || "");
+            const confirmPassword = String(f.get("confirmPassword") || "");
+            if (!isValidCpf(cpf)) {
+              setError("CPF inválido. Confira os números e tente de novo.");
+              return;
+            }
+            if (password !== confirmPassword) {
+              setError("A confirmação de senha não confere.");
+              return;
+            }
             submit("/api/customer/register", {
               name: String(f.get("name") || ""),
               email: String(f.get("email") || ""),
               phone: String(f.get("phone") || ""),
-              password: String(f.get("password") || ""),
+              cpf,
+              birthDate: String(f.get("birthDate") || ""),
+              password,
+              confirmPassword,
+              acceptedTerms: f.get("acceptedTerms") === "on",
+              acceptedPrivacy: f.get("acceptedPrivacy") === "on",
             });
           }}
           className="space-y-3"
@@ -118,18 +140,69 @@ export default function AuthForms() {
             <input name="email" type="email" required className={inputCls} />
           </label>
           <label className="block text-sm font-medium">
+            CPF
+            <input
+              name="cpf"
+              required
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              value={cpf}
+              onChange={(e) => setCpf(formatCpfPartial(e.target.value))}
+              className={inputCls}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Data de nascimento
+            <input name="birthDate" type="date" required className={inputCls} />
+            <span className="mt-1 block text-xs font-normal text-slate-500">
+              Usamos CPF e nascimento para confirmar sua identidade, evitar
+              contas duplicadas e recuperar seu acesso com segurança. Nunca
+              para publicidade.
+            </span>
+          </label>
+          <label className="block text-sm font-medium">
             Telefone/WhatsApp (opcional)
             <input name="phone" className={inputCls} />
           </label>
           <label className="block text-sm font-medium">
-            Senha (mínimo 6 caracteres)
+            Senha (mínimo 8 caracteres)
             <input
               name="password"
               type="password"
               required
-              minLength={6}
+              minLength={8}
               className={inputCls}
             />
+          </label>
+          <label className="block text-sm font-medium">
+            Confirmar senha
+            <input
+              name="confirmPassword"
+              type="password"
+              required
+              minLength={8}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input name="acceptedTerms" type="checkbox" required className="mt-0.5 h-4 w-4" />
+            <span>
+              Li e aceito os{" "}
+              <Link href="/termos" className="font-medium text-[#0b1f3a] underline" target="_blank">
+                Termos de Uso
+              </Link>
+              .
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input name="acceptedPrivacy" type="checkbox" required className="mt-0.5 h-4 w-4" />
+            <span>
+              Li e aceito a{" "}
+              <Link href="/privacidade" className="font-medium text-[#0b1f3a] underline" target="_blank">
+                Política de Privacidade
+              </Link>
+              .
+            </span>
           </label>
           <button
             type="submit"

@@ -2,10 +2,21 @@ import { NextResponse } from "next/server";
 
 import { hashPassword } from "@/lib/auth";
 import { createCustomerToken, setCustomerCookie } from "@/lib/customer-auth";
+import { prepareIdentity } from "@/lib/customers/identity";
 import { db } from "@/lib/db";
 
 export async function POST(request: Request) {
-  let body: { name?: string; email?: string; password?: string; phone?: string };
+  let body: {
+    name?: string;
+    email?: string;
+    password?: string;
+    confirmPassword?: string;
+    phone?: string;
+    cpf?: string;
+    birthDate?: string;
+    acceptedTerms?: boolean;
+    acceptedPrivacy?: boolean;
+  };
   try {
     body = await request.json();
   } catch {
@@ -15,11 +26,33 @@ export async function POST(request: Request) {
   const name = String(body.name || "").trim();
   const email = String(body.email || "").trim().toLowerCase();
   const password = String(body.password || "");
+  const confirmPassword = String(body.confirmPassword || "");
   const phone = String(body.phone || "").trim() || null;
 
-  if (!name || !email.includes("@") || password.length < 6) {
+  if (!name || !email.includes("@")) {
     return NextResponse.json(
-      { message: "Informe nome, um e-mail válido e uma senha de pelo menos 6 caracteres" },
+      { message: "Informe seu nome completo e um e-mail válido." },
+      { status: 400 },
+    );
+  }
+  if (password.length < 8) {
+    return NextResponse.json(
+      { message: "A senha precisa de pelo menos 8 caracteres." },
+      { status: 400 },
+    );
+  }
+  if (password !== confirmPassword) {
+    return NextResponse.json(
+      { message: "A confirmação de senha não confere." },
+      { status: 400 },
+    );
+  }
+  if (body.acceptedTerms !== true || body.acceptedPrivacy !== true) {
+    return NextResponse.json(
+      {
+        message:
+          "É preciso aceitar os Termos de Uso e a Política de Privacidade para criar a conta.",
+      },
       { status: 400 },
     );
   }
@@ -27,14 +60,37 @@ export async function POST(request: Request) {
   const existing = await db.customer.findUnique({ where: { email } });
   if (existing) {
     return NextResponse.json(
-      { message: "Já existe uma conta com este e-mail. Faça login." },
+      {
+        message:
+          "Já existe uma conta Gauford cadastrada com este e-mail. Faça login ou recupere sua senha.",
+      },
       { status: 409 },
     );
   }
 
-  const customer = await db.customer.create({
-    data: { name, email, phone, passwordHash: hashPassword(password) },
+  const identity = await prepareIdentity({
+    cpf: String(body.cpf || ""),
+    birthDate: String(body.birthDate || ""),
   });
-  setCustomerCookie(createCustomerToken(customer.id, customer.email));
+  if (!identity.ok) {
+    return NextResponse.json(
+      { message: identity.message },
+      { status: identity.status },
+    );
+  }
+
+  const customer = await db.customer.create({
+    data: {
+      name,
+      email,
+      phone,
+      passwordHash: hashPassword(password),
+      passwordChangedAt: new Date(),
+      ...identity.data,
+    },
+  });
+  setCustomerCookie(
+    createCustomerToken(customer.id, customer.email, customer.sessionVersion),
+  );
   return NextResponse.json({ ok: true });
 }

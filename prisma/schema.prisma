@@ -337,12 +337,37 @@ model Customer {
   email        String   @unique
   passwordHash String
   phone        String?
+  // Identidade (Etapa 1 da autenticação): CPF criptografado (AES-256-GCM)
+  // e HMAC único para unicidade/conferência sem expor o CPF.
+  cpfEnc       String?
+  cpfHmac      String?  @unique
+  birthDate    DateTime?
+  emailVerifiedAt   DateTime?
+  passwordChangedAt DateTime?
+  // Trocar a senha incrementa a versão e invalida as sessões antigas.
+  sessionVersion Int     @default(0)
   createdAt    DateTime @default(now())
   favorites    Favorite[]
   reviews      Review[]
   updatedAt    DateTime @updatedAt
 
-  orders Order[]
+  orders     Order[]
+  identities SocialIdentity[]
+}
+
+// Identidade social vinculada (Google/Apple) — um registro por
+// provedor e por cliente; o identificador do provedor é único.
+model SocialIdentity {
+  id             Int      @id @default(autoincrement())
+  customerId     Int
+  customer       Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  provider       String
+  providerUserId String
+  email          String?
+  createdAt      DateTime @default(now())
+
+  @@unique([provider, providerUserId])
+  @@unique([customerId, provider])
 }
 
 enum SupportTicketStatus {

@@ -7,6 +7,7 @@ const SESSION_MS = 30 * 24 * 3600 * 1000;
 export interface CustomerSession {
   customerId: number;
   email: string;
+  sessionVersion: number;
 }
 
 function secret(): string {
@@ -24,9 +25,18 @@ function safeEqual(a: Buffer, b: Buffer): boolean {
   );
 }
 
-export function createCustomerToken(customerId: number, email: string): string {
+export function createCustomerToken(
+  customerId: number,
+  email: string,
+  sessionVersion: number = 0,
+): string {
   const data = Buffer.from(
-    JSON.stringify({ customerId, email, exp: Date.now() + SESSION_MS }),
+    JSON.stringify({
+      customerId,
+      email,
+      sv: sessionVersion,
+      exp: Date.now() + SESSION_MS,
+    }),
   ).toString("base64url");
   return `${data}.${sign(data)}`;
 }
@@ -42,7 +52,12 @@ export function readCustomerToken(
     const payload = JSON.parse(Buffer.from(data, "base64url").toString());
     if (typeof payload.exp !== "number" || Date.now() > payload.exp)
       return null;
-    return { customerId: Number(payload.customerId), email: String(payload.email) };
+    return {
+      customerId: Number(payload.customerId),
+      email: String(payload.email),
+      // Tokens antigos (sem sv) valem como versão 0.
+      sessionVersion: Number(payload.sv ?? 0),
+    };
   } catch {
     return null;
   }

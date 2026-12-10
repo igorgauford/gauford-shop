@@ -23,6 +23,8 @@ export async function POST(request: Request) {
     );
   }
 
-  setCustomerCookie(createCustomerToken(customer.id, customer.email));
+  setCustomerCookie(
+    createCustomerToken(customer.id, customer.email, customer.sessionVersion),
+  );
   return NextResponse.json({ ok: true });
 }
