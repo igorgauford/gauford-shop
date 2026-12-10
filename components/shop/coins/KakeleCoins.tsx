@@ -10,13 +10,13 @@ export default function ProductsContainer() {
     <div className="flex h-full w-full max-w-[80vw] flex-col items-center">
       <TransitionLink
         href="/"
-        className="z-99 absolute top-0 flex w-32 cursor-pointer items-center justify-center"
+        className="z-99 absolute top-0 flex w-52 cursor-pointer items-center justify-center"
       >
         <Image
           className="drop-shadow-xl"
-          src="/logo-face.png"
-          width={200}
-          height={200}
+          src="/logo.png"
+          width={416}
+          height={416}
           quality={100}
           alt="Gauford"
         />

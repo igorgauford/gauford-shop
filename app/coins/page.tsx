@@ -15,13 +15,13 @@ export default function Home() {
         <div className="absolute inset-0 z-10 flex w-screen flex-col items-center justify-center">
           <TransitionLink
             href="/"
-            className="absolute top-0 z-10 flex w-32 items-center justify-center"
+            className="absolute top-0 z-10 flex w-52 items-center justify-center"
           >
             <Image
               className="pointer-events-none drop-shadow-xl"
-              src="/logo-face.png"
-              width={200}
-              height={200}
+              src="/logo.png"
+              width={416}
+              height={416}
               quality={100}
               alt="Gauford"
             />
