@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 
 import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
@@ -133,8 +134,21 @@ export async function createMarketplaceOrder(formData: FormData) {
   }
 
   const token = (process.env.PAGSEGURO_CALLBACK_QUERY_TOKEN || "").trim();
+  // Base pública: prefere o host real da requisição (a variável
+  // NEXT_PUBLIC_WEBSITE_URL pode faltar ou estar errada no servidor).
+  let base = siteBase();
+  try {
+    const h = await headers();
+    const host = h.get("x-forwarded-host") || h.get("host");
+    const proto = h.get("x-forwarded-proto") || "https";
+    if (host && !host.includes("localhost")) {
+      base = `${proto}://${host}/`;
+    }
+  } catch {
+    // fora de um request: mantém o siteBase()
+  }
   const notificationUrl =
-    `${siteBase()}api/payment/marketplace` +
+    `${base}api/payment/marketplace` +
     (token ? `?auth=${encodeURIComponent(token)}` : "");
 
   try {
