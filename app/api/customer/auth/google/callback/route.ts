@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import {
@@ -35,13 +36,11 @@ export async function GET(request: Request) {
 
   const code = url.searchParams.get("code") || "";
   const state = url.searchParams.get("state") || "";
-  const cookie = request.headers.get("cookie") || "";
-  const oauthCookie = cookie
-    .split(";")
-    .map((c) => c.trim())
-    .find((c) => c.startsWith("gauford_oauth="))
-    ?.slice("gauford_oauth=".length);
-  const [savedState, mode] = (oauthCookie || "").split(":");
+  // cookies() do Next ja decodifica o valor (ele e gravado com
+  // encodeURIComponent: "state:modo" vira "state%3Amodo" no header
+  // cru — ler o header na mao quebrava a comparacao do state).
+  const oauthCookie = cookies().get("gauford_oauth")?.value || "";
+  const [savedState, mode] = oauthCookie.split(":");
   if (!code || !state || !savedState || state !== savedState) {
     return fail(origin, "google-state");
   }
