@@ -8,62 +8,16 @@ import GenericProductsContainer from "./GenericProducts";
 import TransitionLink from "../animations/Link";
 import { usePathname } from "next/navigation";
 import SliderParent from "../pages/home/Carousel";
+import { MENU_ITEMS } from "./PublicMenu";
 
 export default function ProductsContainer() {
   const pathname = usePathname();
 
-  const products = [
-    {
-      title: "Início",
-      img: "/kakele/inicio.png",
-      href: "/",
-    },
-    {
-      title: "Loja",
-      img: "/kakele/loja.png",
-      href: "/loja",
-    },
-    {
-      title: "Categorias",
-      img: "/kakele/categorias.png",
-      href: "/loja",
-    },
-    {
-      title: "Ofertas",
-      img: "/kakele/ofertas.png",
-      href: "/loja?ofertas=1",
-    },
-    {
-      title: "Coins",
-      img: "/kakele/coins.png",
-      href: "/coins",
-    },
-    {
-      title: "Tesouros",
-      img: "/kakele/treasure.png",
-      href: "/loja?destaques=1",
-    },
-    {
-      title: "Minha conta",
-      img: "/kakele/conta.png",
-      href: "/minha-conta",
-    },
-    {
-      title: "Meus pedidos",
-      img: "/kakele/pedidos.png",
-      href: "/meus-pedidos",
-    },
-    {
-      title: "Suporte",
-      img: "/kakele/suporte.png",
-      href: "/suporte",
-    },
-    {
-      title: "Eventos",
-      img: "/kakele/eventos.png",
-      href: "/eventos",
-    },
-  ];
+  const products = MENU_ITEMS.map((item) => ({
+    title: item.title,
+    img: item.img,
+    href: item.href,
+  }));
 
   return (
     <AnimatePresence mode="wait">

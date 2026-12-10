@@ -1,37 +1,22 @@
 import Link from "next/link";
 
-export default function ShopHeader({
-  active,
-}: {
-  active?: "loja" | "conta" | "pedidos" | "suporte" | "eventos";
-}) {
-  const link = (key: string) =>
-    `text-sm ${active === key ? "font-semibold text-amber-400" : "text-slate-300 hover:text-white"}`;
+import PublicMenu from "@/components/shop/PublicMenu";
+
+/**
+ * Cabeçalho único das páginas públicas: marca + o menu público oficial.
+ * (Os cabeçalhos antigos de texto foram removidos.)
+ */
+export default function ShopHeader({ active }: { active?: string }) {
   return (
-    <header className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-4">
-      <Link href="/" className="font-bold tracking-wide">
-        GAUFORD <span className="text-amber-400">SHOP</span>
-      </Link>
-      <nav className="ml-auto flex flex-wrap gap-x-4 gap-y-1">
-        <Link href="/loja" className={link("loja")}>
-          Loja
+    <header className="mx-auto max-w-6xl px-4 py-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Link href="/" className="text-lg font-bold tracking-wide">
+          GAUFORD <span className="text-amber-400">SHOP</span>
         </Link>
-        <Link href="/coins" className="text-sm text-slate-300 hover:text-white">
-          Coins
-        </Link>
-        <Link href="/meus-pedidos" className={link("pedidos")}>
-          Meus pedidos
-        </Link>
-        <Link href="/minha-conta" className={link("conta")}>
-          Minha conta
-        </Link>
-        <Link href="/eventos" className={link("eventos")}>
-          Eventos
-        </Link>
-        <Link href="/suporte" className={link("suporte")}>
-          Suporte
-        </Link>
-      </nav>
+        <div className="ml-auto">
+          <PublicMenu active={active} />
+        </div>
+      </div>
     </header>
   );
 }

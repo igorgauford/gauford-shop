@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import ShopHeader from "@/components/shop/ShopHeader";
 import { notFound } from "next/navigation";
 
 import { db } from "@/lib/db";
@@ -27,19 +29,7 @@ export default async function ProductPage({
 
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
-      <header className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-4">
-        <Link href="/" className="font-bold tracking-wide">
-          GAUFORD <span className="text-amber-400">SHOP</span>
-        </Link>
-        <nav className="ml-auto flex gap-4 text-sm">
-          <Link href="/loja" className="text-slate-300 hover:text-white">
-            Loja
-          </Link>
-          <Link href="/coins" className="text-slate-300 hover:text-white">
-            Coins
-          </Link>
-        </nav>
-      </header>
+      <ShopHeader active="loja" />
 
       <main className="mx-auto max-w-6xl px-4 pb-16">
         <Link href="/loja" className="text-sm text-amber-400 hover:underline">

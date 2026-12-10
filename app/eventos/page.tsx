@@ -45,7 +45,7 @@ export default async function EventosPage() {
 
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
-      <ShopHeader active="eventos" />
+      <ShopHeader />
       <main className="mx-auto max-w-6xl px-4 pb-16">
         <h1 className="mt-4 text-3xl font-bold">Eventos</h1>
         {upcoming.length === 0 && past.length === 0 ? (
