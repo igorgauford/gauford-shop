@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { publicUrl } from "@/lib/http/public-origin";
 import { NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
@@ -21,9 +22,9 @@ export async function GET(request: Request) {
   const supplier = await getMlSupplier();
   const back = (suffix: string) =>
     NextResponse.redirect(
-      new URL(
+      publicUrl(
+        request,
         supplier ? `/admin/fornecedores/${supplier.id}${suffix}` : `/admin/fornecedores${suffix}`,
-        request.url,
       ),
     );
 

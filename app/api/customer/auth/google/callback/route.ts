@@ -7,6 +7,7 @@ import {
 } from "@/lib/customer-auth";
 import { exchangeGoogleCode, isGoogleConfigured } from "@/lib/customers/google";
 import { db } from "@/lib/db";
+import { publicOrigin } from "@/lib/http/public-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ function fail(origin: string, erro: string) {
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const origin = url.origin;
+  const origin = publicOrigin(request);
   if (!isGoogleConfigured()) return fail(origin, "google-off");
 
   const code = url.searchParams.get("code") || "";

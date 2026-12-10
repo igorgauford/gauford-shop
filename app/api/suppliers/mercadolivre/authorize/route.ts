@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto";
+import { publicUrl } from "@/lib/http/public-origin";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -18,10 +19,10 @@ import {
 export async function GET(request: Request) {
   const session = getAdminSession();
   if (!session) {
-    return NextResponse.redirect(new URL("/admin/login", request.url));
+    return NextResponse.redirect(publicUrl(request, "/admin/login"));
   }
   if (!can(session.role, "FORNECEDORES")) {
-    return NextResponse.redirect(new URL("/admin", request.url));
+    return NextResponse.redirect(publicUrl(request, "/admin"));
   }
 
   const supplier = await getMlSupplier();
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     const target = supplier
       ? `/admin/fornecedores/${supplier.id}?ml=sem-credenciais`
       : "/admin/fornecedores?ml=sem-fornecedor";
-    return NextResponse.redirect(new URL(target, request.url));
+    return NextResponse.redirect(publicUrl(request, target));
   }
 
   const state = randomBytes(16).toString("hex");

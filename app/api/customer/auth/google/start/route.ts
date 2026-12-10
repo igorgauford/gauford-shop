@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 
 import { buildGoogleAuthUrl, isGoogleConfigured } from "@/lib/customers/google";
+import { publicOrigin, publicUrl } from "@/lib/http/public-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +14,11 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   if (!isGoogleConfigured()) {
-    return NextResponse.redirect(new URL("/minha-conta?erro=google-off", url.origin));
+    return NextResponse.redirect(publicUrl(request, "/minha-conta?erro=google-off"));
   }
   const mode = url.searchParams.get("mode") === "link" ? "link" : "login";
   const state = randomBytes(24).toString("hex");
-  const res = NextResponse.redirect(buildGoogleAuthUrl(url.origin, state));
+  const res = NextResponse.redirect(buildGoogleAuthUrl(publicOrigin(request), state));
   res.cookies.set("gauford_oauth", `${state}:${mode}`, {
     httpOnly: true,
     sameSite: "lax",
