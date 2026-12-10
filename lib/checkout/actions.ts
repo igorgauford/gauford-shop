@@ -165,8 +165,21 @@ export async function createMarketplaceOrder(formData: FormData) {
         message: `Pedido ${code} criado; Pix gerado no PagBank (${pagbankEnv()}).`,
       },
     });
-  } catch {
-    // Desfaz a reserva para não deixar pedido órfão sem Pix.
+  } catch (error) {
+    // Registra o motivo real (visível em Sincronização) e desfaz a reserva
+    // para não deixar pedido órfão sem Pix.
+    await db.integrationLog
+      .create({
+        data: {
+          supplierId: product.supplierId,
+          scope: "payment",
+          level: "ERROR",
+          message: `Falha ao gerar o Pix do pedido ${code} (${pagbankEnv()}): ${
+            error instanceof Error ? error.message : "erro desconhecido"
+          }`,
+        },
+      })
+      .catch(() => undefined);
     await restoreStockAndCoupon(order.id).catch(() => undefined);
     await db.payment.delete({ where: { id: order.payments[0].id } });
     await db.orderItem.deleteMany({ where: { orderId: order.id } });

@@ -114,7 +114,10 @@ function parseOrder(body: Record<string, never>): PagbankOrder {
       };
     }),
     qrText: qr?.text,
-    qrImageUrl: qr?.links?.find((l) => l.rel === "QRCODE")?.href,
+    qrImageUrl:
+      qr?.links?.find((l) => l.rel === "QRCODE.PNG")?.href ||
+      qr?.links?.find((l) => l.rel === "QRCODE")?.href ||
+      qr?.links?.find((l) => l.rel?.startsWith("QRCODE"))?.href,
     qrExpiresAt: qr?.expiration_date,
   };
 }
