@@ -9,7 +9,7 @@ export default function BoatContainer() {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -100 }}
       transition={{ duration: 0.5 }}
-      className="absolute mt-56 flex flex-col items-center md:mt-32"
+      className="absolute mt-56 flex flex-col items-center md:mt-60"
     >
       {/* Palco da cena: em telas grandes (lg+) a cena inteira — navio e
           diálogo, posicionados em offsets fixos para o palco de 35rem —
