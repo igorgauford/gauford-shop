@@ -357,6 +357,30 @@ model Customer {
 
   orders     Order[]
   identities SocialIdentity[]
+  addresses  CustomerAddress[]
+}
+
+// Endereço de entrega salvo na conta (checkout só finaliza com
+// cadastro completo + endereço; o pedido copia os dados dele).
+model CustomerAddress {
+  id            Int      @id @default(autoincrement())
+  customerId    Int
+  customer      Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label         String   @default("Casa")
+  recipientName String
+  phone         String
+  zip           String
+  street        String
+  number        String
+  extra         String?
+  district      String?
+  city          String
+  state         String
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([customerId])
 }
 
 // Identidade social vinculada (Google/Apple) — um registro por

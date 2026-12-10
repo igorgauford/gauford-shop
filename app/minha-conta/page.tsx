@@ -96,6 +96,12 @@ export default async function MinhaContaPage({
             )}
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
+                href="/minha-conta/enderecos"
+                className="rounded bg-slate-100 px-4 py-2 font-semibold text-slate-700"
+              >
+                📍 Meus endereços
+              </Link>
+              <Link
                 href="/meus-pedidos"
                 className="rounded bg-amber-500 px-4 py-2 font-semibold text-[#0b1f3a]"
               >

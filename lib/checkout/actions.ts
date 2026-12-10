@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
 import { readCart, writeCart } from "@/lib/cart";
-import { getCustomerSession } from "@/lib/customer-auth";
+import { getValidCustomerSession } from "@/lib/customer-auth";
+import { decryptCpf } from "@/lib/customers/crypto";
 import { db } from "@/lib/db";
 import {
   createPagbankCardOrder,
@@ -32,17 +33,6 @@ type Line = { product: ProductRow; qty: number };
 export async function createMarketplaceOrder(formData: FormData) {
   const singleId = Number(formData.get("produto") || 0);
   const singleQty = Math.max(1, Number(formData.get("qtd") || 1));
-  const name = String(formData.get("name") || "").trim();
-  const email = String(formData.get("email") || "").trim().toLowerCase();
-  const phone = String(formData.get("phone") || "").trim() || null;
-  const taxId = String(formData.get("taxId") || "").replace(/\D/g, "");
-  const zip = String(formData.get("zip") || "").trim();
-  const street = String(formData.get("street") || "").trim();
-  const number = String(formData.get("number") || "").trim();
-  const extra = String(formData.get("extra") || "").trim() || null;
-  const district = String(formData.get("district") || "").trim() || null;
-  const city = String(formData.get("city") || "").trim();
-  const state = String(formData.get("state") || "").trim().toUpperCase();
   const couponCode = String(formData.get("coupon") || "").trim().toUpperCase();
   const payMethod =
     formData.get("payMethod") === "CREDIT_CARD" ? "CREDIT_CARD" : "PIX";
@@ -50,9 +40,46 @@ export async function createMarketplaceOrder(formData: FormData) {
   const back = singleId
     ? `/checkout?produto=${singleId}&qtd=${singleQty}`
     : "/checkout";
-  if (!name || !email.includes("@") || taxId.length !== 11 || !street || !number || !city || state.length !== 2 || !zip) {
+
+  // COMPRA SÓ COM CADASTRO COMPLETO + ENDEREÇO SALVO: nome, e-mail,
+  // CPF e contato vêm da CONTA (nunca do formulário) e o endereço é
+  // carregado do cadastro do próprio cliente — o formulário só
+  // informa QUAL endereço salvo usar.
+  const session = await getValidCustomerSession();
+  if (!session) redirect("/minha-conta");
+  const customer = await db.customer.findUnique({
+    where: { id: session.customerId },
+  });
+  if (
+    !customer ||
+    !customer.cpfEnc ||
+    !customer.cpfHmac ||
+    !customer.phone ||
+    !customer.secretAnswerHash
+  ) {
+    redirect("/minha-conta");
+  }
+  const addressId = Number(formData.get("addressId") || 0);
+  const address = await db.customerAddress.findFirst({
+    where: { id: addressId, customerId: customer.id },
+  });
+  if (!address) {
+    redirect(`${back}&erro=endereco`);
+  }
+  const name = customer.name;
+  const email = customer.email;
+  const phone = address.phone || customer.phone;
+  const taxId = (decryptCpf(customer.cpfEnc) || "").replace(/\D/g, "");
+  if (taxId.length !== 11) {
     redirect(`${back}&erro=dados`);
   }
+  const zip = address.zip;
+  const street = address.street;
+  const number = address.number;
+  const extra = address.extra;
+  const district = address.district;
+  const city = address.city;
+  const state = address.state;
 
   // Dados do cartão (validados antes de criar qualquer pedido).
   let card: {
@@ -148,14 +175,13 @@ export async function createMarketplaceOrder(formData: FormData) {
   }
   const total = subtotal - discount + freight;
 
-  const session = getCustomerSession();
   const code = orderCode();
   const first = lines[0].product;
 
   const order = await db.order.create({
     data: {
       code,
-      customerId: session?.customerId ?? null,
+      customerId: customer.id,
       customerName: name,
       customerEmail: email,
       customerPhone: phone,

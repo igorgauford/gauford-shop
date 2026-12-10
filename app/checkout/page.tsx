@@ -26,6 +26,7 @@ const ERRORS: Record<string, string> = {
   cupom: "Cupom inválido, expirado ou esgotado.",
   pagbank: "Não foi possível gerar o Pix agora. Tente novamente em instantes.",
   cartao: "Pagamento com cartão não aprovado. Confira os dados do cartão ou pague com Pix.",
+  endereco: "Escolha um endereço de entrega cadastrado para continuar.",
 };
 
 type Line = {
@@ -84,6 +85,67 @@ export default async function CheckoutPage({
   const customer = session
     ? await db.customer.findUnique({ where: { id: session.customerId } })
     : null;
+  const addresses = customer
+    ? await db.customerAddress.findMany({
+        where: { customerId: customer.id },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+      })
+    : [];
+  const profileComplete = Boolean(
+    customer?.cpfHmac && customer?.phone && customer?.secretAnswerHash,
+  );
+
+  // Portão da compra: sem conta, com cadastro incompleto ou sem
+  // endereço salvo, a compra NÃO chega ao pagamento.
+  if (!customer || !profileComplete || addresses.length === 0) {
+    return (
+      <div className="min-h-screen bg-[#0b1f3a] text-white">
+        <ShopHeader active="loja" />
+        <main className="mx-auto max-w-6xl px-4 pb-16">
+          <h1 className="mt-4 text-3xl font-bold">Finalizar compra</h1>
+          <div className="mt-6 max-w-md rounded-xl bg-white p-6 text-slate-900 shadow">
+            {!customer ? (
+              <>
+                <h2 className="font-bold text-[#0b1f3a]">Entre na sua conta para comprar</h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  Para finalizar a compra é preciso ter uma conta com o
+                  cadastro completo (CPF, nascimento, celular e pergunta
+                  secreta) e um endereço de entrega salvo. Assim seu pedido
+                  fica protegido e você acompanha a entrega em Meus pedidos.
+                </p>
+                <Link href="/minha-conta" className="mt-4 inline-block rounded bg-amber-500 px-4 py-2 font-bold text-[#0b1f3a]">
+                  Entrar ou criar minha conta
+                </Link>
+              </>
+            ) : !profileComplete ? (
+              <>
+                <h2 className="font-bold text-[#0b1f3a]">Complete seu cadastro</h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  Faltam dados de segurança na sua conta (CPF, data de
+                  nascimento, celular ou pergunta secreta). Complete na
+                  Minha Conta para liberar a compra — leva um minutinho.
+                </p>
+                <Link href="/minha-conta" className="mt-4 inline-block rounded bg-amber-500 px-4 py-2 font-bold text-[#0b1f3a]">
+                  Completar meu cadastro
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2 className="font-bold text-[#0b1f3a]">Cadastre um endereço de entrega</h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  A compra só é finalizada com um endereço de entrega salvo
+                  na sua conta — é ele que vai no pedido e no rastreio.
+                </p>
+                <Link href="/minha-conta/enderecos" className="mt-4 inline-block rounded bg-amber-500 px-4 py-2 font-bold text-[#0b1f3a]">
+                  Cadastrar meu endereço
+                </Link>
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   const subtotal = lines.reduce((a, l) => a + l.unitPrice * l.qty, 0);
   const freight = lines.reduce((a, l) => a + l.unitShipping * l.qty, 0);
@@ -120,67 +182,47 @@ export default async function CheckoutPage({
                   <input type="hidden" name="qtd" value={first.qty} />
                 </>
               )}
-              <h2 className="font-semibold text-[#0b1f3a]">Seus dados</h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm font-medium sm:col-span-2">
-                  Nome completo
-                  <input name="name" required defaultValue={customer?.name || ""} className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  E-mail
-                  <input name="email" type="email" required defaultValue={customer?.email || ""} className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  Telefone/WhatsApp
-                  <input name="phone" defaultValue={customer?.phone || ""} className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  CPF
-                  <input name="taxId" required inputMode="numeric" placeholder="Somente números" className={inputCls} />
-                </label>
-                {singleId === 0 && (
-                  <p className="text-sm text-slate-500 sm:col-span-2">
-                    Itens do carrinho: {lines.reduce((a, l) => a + l.qty, 0)}{" "}
-                    produto(s). Para mudar quantidades, volte ao{" "}
-                    <Link href="/carrinho" className="text-amber-700 underline">
-                      carrinho
-                    </Link>
-                    .
-                  </p>
-                )}
-              </div>
+              <h2 className="font-semibold text-[#0b1f3a]">Seus dados (da sua conta)</h2>
+              <dl className="mt-3 space-y-1 text-sm">
+                <div className="flex gap-2"><dt className="font-medium text-slate-500">Nome:</dt><dd>{customer.name}</dd></div>
+                <div className="flex gap-2"><dt className="font-medium text-slate-500">E-mail:</dt><dd>{customer.email}</dd></div>
+                <div className="flex gap-2"><dt className="font-medium text-slate-500">Telefone:</dt><dd>{customer.phone}</dd></div>
+                <div className="flex gap-2"><dt className="font-medium text-slate-500">CPF:</dt><dd>o do seu cadastro (usado no pagamento)</dd></div>
+              </dl>
+              {singleId === 0 && (
+                <p className="mt-3 text-sm text-slate-500">
+                  Itens do carrinho: {lines.reduce((a, l) => a + l.qty, 0)}{" "}
+                  produto(s). Para mudar quantidades, volte ao{" "}
+                  <Link href="/carrinho" className="text-amber-700 underline">
+                    carrinho
+                  </Link>
+                  .
+                </p>
+              )}
 
               <h2 className="mt-6 font-semibold text-[#0b1f3a]">Endereço de entrega</h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm font-medium">
-                  CEP
-                  <input name="zip" required className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  Rua/Avenida
-                  <input name="street" required className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  Número
-                  <input name="number" required className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  Complemento
-                  <input name="extra" className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  Bairro
-                  <input name="district" className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  Cidade
-                  <input name="city" required className={inputCls} />
-                </label>
-                <label className="block text-sm font-medium">
-                  UF
-                  <input name="state" required maxLength={2} className={inputCls} placeholder="PE" />
-                </label>
-                <label className="block text-sm font-medium">
+              <div className="mt-3 space-y-3">
+                {addresses.map((a) => (
+                  <label key={a.id} className="flex cursor-pointer gap-3 rounded border border-slate-300 p-3 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+                    <input type="radio" name="addressId" value={a.id} defaultChecked={a.isDefault} required className="mt-1 h-4 w-4" />
+                    <span>
+                      <span className="font-semibold text-[#0b1f3a]">{a.label}</span>
+                      {a.isDefault && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">padrão</span>}
+                      <br />
+                      {a.recipientName} · {a.phone}
+                      <br />
+                      {a.street}, {a.number}{a.extra ? ` — ${a.extra}` : ""}{a.district ? ` · ${a.district}` : ""}
+                      <br />
+                      {a.city}/{a.state} · CEP {a.zip}
+                    </span>
+                  </label>
+                ))}
+                <p className="text-sm">
+                  <Link href="/minha-conta/enderecos" className="text-amber-700 underline">
+                    Cadastrar outro endereço
+                  </Link>
+                </p>
+                <label className="block max-w-xs text-sm font-medium">
                   Cupom de desconto
                   <input name="coupon" className={`${inputCls} uppercase`} placeholder="Opcional" />
                 </label>
