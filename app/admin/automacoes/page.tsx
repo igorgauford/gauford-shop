@@ -4,14 +4,23 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { pagbankEnv } from "@/lib/payment/pagbank";
 import { runSyncNow } from "@/lib/sync/actions";
+import {
+  runAutomationNow,
+  saveAutomationConfig,
+} from "@/lib/automation/actions";
+import { getAutomationConfig } from "@/lib/automation/run";
 
 export const dynamic = "force-dynamic";
 
-export default async function AutomationsPage() {
+export default async function AutomationsPage({
+  searchParams,
+}: {
+  searchParams: { config?: string; exec?: string; motivo?: string; run?: string };
+}) {
   const session = getAdminSession();
   if (!session || !can(session.role, "AUTOMACOES")) return <AccessDenied />;
 
-  const [lastSync, pendingPayments, pricing, lastCheck, paidAwaiting] =
+  const [lastSync, pendingPayments, pricing, lastCheck, paidAwaiting, autoConfig, lastRuns] =
     await Promise.all([
       db.integrationLog.findFirst({
         where: { scope: "sync", message: { startsWith: "Sincronização executada" } },
@@ -24,7 +33,21 @@ export default async function AutomationsPage() {
         orderBy: { createdAt: "desc" },
       }),
       db.order.count({ where: { status: "PAID" } }),
+      getAutomationConfig(),
+      db.automationRun.findMany({
+        orderBy: { startedAt: "desc" },
+        take: 5,
+      }),
     ]);
+
+  const lastRun = lastRuns[0];
+  const nextRunAt = lastRun
+    ? new Date(lastRun.startedAt.getTime() + autoConfig.intervalMinutes * 60_000)
+    : null;
+  const intervalLabel =
+    autoConfig.intervalMinutes >= 60 && autoConfig.intervalMinutes % 60 === 0
+      ? `${autoConfig.intervalMinutes / 60}h`
+      : `${autoConfig.intervalMinutes} min`;
 
   const rows: { name: string; status: string; detail: string }[] = [
     {
@@ -38,7 +61,7 @@ export default async function AutomationsPage() {
       status: lastSync ? "Ativa" : "Aguardando primeira execução",
       detail: lastSync
         ? `Última execução: ${lastSync.createdAt.toLocaleString("pt-BR")} — ${lastSync.message}`
-        : "Roda a cada 6 horas e também pelo botão abaixo.",
+        : "Roda no intervalo configurado abaixo e também pelo botão de execução manual.",
     },
     {
       name: "Cancelamento de Pix vencido",
@@ -50,8 +73,8 @@ export default async function AutomationsPage() {
       name: "Verificação pós-pagamento",
       status: "Ativa",
       detail: lastCheck
-        ? `${paidAwaiting} pedido(s) pago(s) aguardando compra no fornecedor. Última verificação registrada: ${lastCheck.createdAt.toLocaleString("pt-BR")} — ${lastCheck.message} Roda junto da sincronização (botão abaixo ou a cada 6h) e deixa alertas no histórico do fornecedor e em Sincronização.`
-        : `${paidAwaiting} pedido(s) pago(s) aguardando compra no fornecedor. Confere disponibilidade, custo atual, margem e prazo de cada pedido pago e registra o veredito; roda junto da sincronização (botão abaixo ou a cada 6h).`,
+        ? `${paidAwaiting} pedido(s) pago(s) aguardando compra no fornecedor. Última verificação registrada: ${lastCheck.createdAt.toLocaleString("pt-BR")} — ${lastCheck.message} Roda junto da rotina automática (botão abaixo ou no intervalo configurado) e deixa alertas no histórico do fornecedor e em Sincronização.`
+        : `${paidAwaiting} pedido(s) pago(s) aguardando compra no fornecedor. Confere disponibilidade, custo atual, margem e prazo de cada pedido pago e registra o veredito; roda junto da rotina automática (botão abaixo ou no intervalo configurado).`,
     },
     {
       name: "Pausa automática por margem",
@@ -79,6 +102,156 @@ export default async function AutomationsPage() {
   return (
     <div>
       <h1 className="mb-4 text-2xl font-bold text-[#0b1f3a]">Automações</h1>
+      {searchParams.config === "salva" && (
+        <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          Configuração da automação salva.
+        </p>
+      )}
+      {searchParams.exec === "ok" && (
+        <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          Execução manual concluída (nº {searchParams.run}).
+        </p>
+      )}
+      {searchParams.exec === "ignorada" && (
+        <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+          Execução ignorada: {searchParams.motivo}
+        </p>
+      )}
+      {searchParams.exec === "erro" && (
+        <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          A execução falhou: {searchParams.motivo}
+        </p>
+      )}
+
+      <section className="mb-6 rounded-xl bg-white p-5 shadow">
+        <h2 className="font-semibold text-[#0b1f3a]">
+          Automação Inteligente — configuração e execuções
+        </h2>
+        <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+          <span>
+            Situação:{" "}
+            <strong className={autoConfig.enabled ? "text-emerald-700" : "text-red-600"}>
+              {autoConfig.enabled ? "Ativada" : "Desativada"}
+            </strong>
+          </span>
+          <span>
+            Última execução:{" "}
+            {lastRun
+              ? `${lastRun.startedAt.toLocaleString("pt-BR")} (${lastRun.trigger === "MANUAL" ? "manual" : "agendada"}, ${lastRun.status})`
+              : "ainda não executou"}
+          </span>
+          <span>
+            Próxima execução estimada:{" "}
+            {nextRunAt ? nextRunAt.toLocaleString("pt-BR") : "—"}
+          </span>
+        </div>
+
+        <form
+          action={saveAutomationConfig}
+          className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              name="enabled"
+              defaultChecked={autoConfig.enabled}
+              className="h-4 w-4"
+            />
+            Automação ativada
+          </label>
+          <label className="text-sm font-medium">
+            Intervalo (minutos)
+            <input
+              type="number"
+              name="intervalMinutes"
+              min={15}
+              max={1440}
+              defaultValue={autoConfig.intervalMinutes}
+              className="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+            />
+          </label>
+          <label className="text-sm font-medium">
+            Limite de produtos novos por execução
+            <input
+              type="number"
+              name="maxNewPerRun"
+              min={0}
+              max={200}
+              defaultValue={autoConfig.maxNewPerRun}
+              className="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+            />
+          </label>
+          <label className="text-sm font-medium">
+            Publicação de produtos novos
+            <select
+              name="publishMode"
+              defaultValue={autoConfig.publishMode}
+              className="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+            >
+              <option value="DRAFT">Cadastrar como rascunho</option>
+              <option value="AUTO">
+                Publicar automaticamente (se passar nas validações)
+              </option>
+            </select>
+          </label>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <button
+              type="submit"
+              className="rounded bg-[#0b1f3a] px-4 py-2 font-semibold text-white"
+            >
+              Salvar configuração
+            </button>
+          </div>
+        </form>
+
+        <div className="mt-4 flex items-center gap-3 border-t pt-4">
+          <form action={runAutomationNow}>
+            <button
+              type="submit"
+              className="rounded bg-amber-500 px-4 py-2 font-bold text-[#0b1f3a]"
+            >
+              Executar automação agora
+            </button>
+          </form>
+          <p className="text-sm text-slate-500">
+            Intervalo atual: a cada {intervalLabel}. A rotina registra cada
+            execução abaixo e nunca roda duas vezes ao mesmo tempo.
+          </p>
+        </div>
+
+        {lastRuns.length > 0 && (
+          <ul className="mt-4 divide-y border-t text-sm">
+            {lastRuns.map((r) => (
+              <li key={r.id} className="py-2">
+                <span
+                  className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    r.status === "OK"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : r.status === "ERROR"
+                        ? "bg-red-100 text-red-700"
+                        : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {r.status}
+                </span>
+                <span className="font-medium">
+                  nº {r.id} — {r.startedAt.toLocaleString("pt-BR")}
+                </span>{" "}
+                <span className="text-slate-500">
+                  ({r.trigger === "MANUAL" ? "manual" : "agendada"}
+                  {r.finishedAt
+                    ? `, durou ${Math.max(1, Math.round((r.finishedAt.getTime() - r.startedAt.getTime()) / 1000))}s`
+                    : ""}
+                  )
+                </span>
+                {r.summary && <p className="mt-0.5 text-slate-600">{r.summary}</p>}
+                {r.error && <p className="mt-0.5 text-red-600">{r.error}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <div className="rounded-xl bg-white p-5 shadow">
         <ul className="divide-y">
           {rows.map((r) => (
