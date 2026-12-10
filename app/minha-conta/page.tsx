@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import AuthForms from "@/components/customer/AuthForms";
 import CompleteProfileForm from "@/components/customer/CompleteProfileForm";
+import SecuritySection from "@/components/customer/SecuritySection";
+import { maskPhoneBr } from "@/lib/customers/phone";
 import ShopHeader from "@/components/shop/ShopHeader";
 import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
@@ -13,6 +15,12 @@ export default async function MinhaContaPage() {
   const customer = session
     ? await db.customer.findUnique({ where: { id: session.customerId } })
     : null;
+  const identities = customer
+    ? await db.socialIdentity.findMany({
+        where: { customerId: customer.id },
+        select: { provider: true },
+      })
+    : [];
 
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
@@ -21,7 +29,8 @@ export default async function MinhaContaPage() {
         <h1 className="mt-4 text-3xl font-bold">Minha conta</h1>
 
         {customer ? (
-          <div className="mt-6 max-w-md rounded-xl bg-white p-6 text-slate-900 shadow">
+          <div className="max-w-md">
+          <div className="mt-6 rounded-xl bg-white p-6 text-slate-900 shadow">
             <p className="text-lg font-semibold">{customer.name}</p>
             <p className="mt-1 text-sm text-slate-500">{customer.email}</p>
             {customer.phone && (
@@ -63,6 +72,20 @@ export default async function MinhaContaPage() {
                 </button>
               </form>
             </div>
+          </div>
+          <SecuritySection
+            email={customer.email}
+            phoneMasked={customer.phone ? maskPhoneBr(customer.phone) : null}
+            secretQuestion={customer.secretQuestion}
+            passwordChangedAt={
+              customer.passwordChangedAt
+                ? customer.passwordChangedAt.toLocaleDateString("pt-BR")
+                : null
+            }
+            memberSince={customer.createdAt.toLocaleDateString("pt-BR")}
+            googleLinked={identities.some((i) => i.provider === "google")}
+            appleLinked={identities.some((i) => i.provider === "apple")}
+          />
           </div>
         ) : (
           <div className="mt-6">
