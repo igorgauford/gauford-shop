@@ -105,6 +105,13 @@ export async function runAutomation(
       syncErrors: sync.errors.length,
       suppliersConnected,
       productsResearched: 0,
+      productsFound: 0,
+      productsNew: 0,
+      productsUpdated: 0,
+      productsPaused: 0,
+      priceChanged: 0,
+      productsRejected: 0,
+      opportunities: 0,
       durationMs: Date.now() - startedAt,
     };
     const summary =

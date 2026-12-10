@@ -20,7 +20,7 @@ export default async function AutomationsPage({
   const session = getAdminSession();
   if (!session || !can(session.role, "AUTOMACOES")) return <AccessDenied />;
 
-  const [lastSync, pendingPayments, pricing, lastCheck, paidAwaiting, autoConfig, lastRuns] =
+  const [lastSync, pendingPayments, pricing, lastCheck, paidAwaiting, autoConfig, lastRuns, suppliers] =
     await Promise.all([
       db.integrationLog.findFirst({
         where: { scope: "sync", message: { startsWith: "Sincronização executada" } },
@@ -36,11 +36,37 @@ export default async function AutomationsPage({
       getAutomationConfig(),
       db.automationRun.findMany({
         orderBy: { startedAt: "desc" },
-        take: 5,
+        take: 20,
+      }),
+      db.supplier.findMany({
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          active: true,
+          integrationMode: true,
+          credentialsEnc: true,
+          lastSyncAt: true,
+          lastError: true,
+        },
       }),
     ]);
 
   const lastRun = lastRuns[0];
+  const lastCounts = (lastRun?.counts ?? {}) as Record<string, number>;
+  const counterCards: { label: string; value: number }[] = [
+    { label: "Produtos pesquisados", value: lastCounts.productsResearched ?? 0 },
+    { label: "Produtos encontrados", value: lastCounts.productsFound ?? 0 },
+    { label: "Produtos novos", value: lastCounts.productsNew ?? 0 },
+    { label: "Produtos atualizados", value: lastCounts.productsUpdated ?? 0 },
+    { label: "Produtos pausados", value: lastCounts.productsPaused ?? 0 },
+    { label: "Preços alterados", value: lastCounts.priceChanged ?? 0 },
+    { label: "Produtos rejeitados", value: lastCounts.productsRejected ?? 0 },
+    { label: "Oportunidades", value: lastCounts.opportunities ?? 0 },
+    { label: "Pagamentos confirmados", value: lastCounts.confirmedPaid ?? 0 },
+    { label: "Erros de integração", value: lastCounts.syncErrors ?? 0 },
+  ];
+  const failedRuns = lastRuns.filter((r) => r.status === "ERROR");
   const nextRunAt = lastRun
     ? new Date(lastRun.startedAt.getTime() + autoConfig.intervalMinutes * 60_000)
     : null;
@@ -101,7 +127,7 @@ export default async function AutomationsPage({
 
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-bold text-[#0b1f3a]">Automações</h1>
+      <h1 className="mb-4 text-2xl font-bold text-[#0b1f3a]">Automação Inteligente</h1>
       {searchParams.config === "salva" && (
         <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
           Configuração da automação salva.
@@ -219,10 +245,112 @@ export default async function AutomationsPage({
           </p>
         </div>
 
-        {lastRuns.length > 0 && (
-          <ul className="mt-4 divide-y border-t text-sm">
+      </section>
+
+      <section className="mb-6 rounded-xl bg-white p-5 shadow">
+        <h2 className="font-semibold text-[#0b1f3a]">
+          Última execução — contadores
+        </h2>
+        {lastRun ? (
+          <>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {counterCards.map((c) => (
+                <div key={c.label} className="rounded-lg bg-slate-50 p-3">
+                  <p className="text-xl font-bold text-[#0b1f3a]">{c.value}</p>
+                  <p className="text-xs text-slate-500">{c.label}</p>
+                </div>
+              ))}
+            </div>
+            {(lastCounts.suppliersConnected ?? 0) === 0 && (
+              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                Pesquisa de produtos zerada: nenhum fornecedor autorizado
+                está conectado. Os contadores de pesquisa, novos e
+                oportunidades passam a contar quando a primeira integração
+                autorizada entrar (Mercado Livre aguarda a revisão do app).
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-slate-500">
+            Nenhuma execução registrada ainda.
+          </p>
+        )}
+      </section>
+
+      <section className="mb-6 rounded-xl bg-white p-5 shadow">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-semibold text-[#0b1f3a]">Fornecedores conectados</h2>
+          <a
+            href="/admin/fornecedores"
+            className="text-sm font-medium text-amber-600 hover:underline"
+          >
+            Gerenciar fornecedores
+          </a>
+          <span className="ml-auto text-sm text-slate-500">
+            Margem mínima atual: {pricing ? `${pricing.minMarginPercent}%` : "—"}{" "}
+            <a href="/admin/precificacao" className="font-medium text-amber-600 hover:underline">
+              (ajustar em Precificação)
+            </a>
+          </span>
+        </div>
+        {suppliers.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-500">
+            Nenhum fornecedor cadastrado.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y text-sm">
+            {suppliers.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-center gap-x-3 py-2">
+                <span className="font-medium">{f.name}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    !f.active
+                      ? "bg-slate-200 text-slate-600"
+                      : f.credentialsEnc
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {!f.active
+                    ? "Inativo"
+                    : f.credentialsEnc
+                      ? "Conectado"
+                      : "Sem credencial"}
+                </span>
+                <span className="text-slate-500">{f.integrationMode}</span>
+                <span className="text-slate-500">
+                  Última sincronização:{" "}
+                  {f.lastSyncAt ? f.lastSyncAt.toLocaleString("pt-BR") : "nunca"}
+                </span>
+                {f.lastError && (
+                  <span className="text-red-600">Erro: {f.lastError}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mb-6 rounded-xl bg-white p-5 shadow">
+        <h2 className="font-semibold text-[#0b1f3a]">
+          Histórico de execuções
+          {failedRuns.length > 0 && (
+            <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+              {failedRuns.length} com falha
+            </span>
+          )}
+        </h2>
+        {lastRuns.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-500">
+            Nenhuma execução registrada.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y text-sm">
             {lastRuns.map((r) => (
-              <li key={r.id} className="py-2">
+              <li
+                key={r.id}
+                className={`py-2 ${r.status === "ERROR" ? "rounded bg-red-50 px-2" : ""}`}
+              >
                 <span
                   className={`mr-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
                     r.status === "OK"

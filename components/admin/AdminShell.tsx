@@ -52,7 +52,7 @@ const GROUPS: NavGroup[] = [
   {
     title: "Configurações",
     items: [
-      { href: "/admin/automacoes", label: "Automações", area: "AUTOMACOES", ready: true },
+      { href: "/admin/automacoes", label: "Automação Inteligente", area: "AUTOMACOES", ready: true },
       { href: "/admin/marketing", label: "Marketing e cupons", area: "MARKETING", ready: true },
       { href: "/admin/atendimento", label: "Atendimento", area: "ATENDIMENTO", ready: true },
       { href: "/admin/seguranca", label: "Segurança e permissões", area: "SEGURANCA", ready: true },
