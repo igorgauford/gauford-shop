@@ -3,6 +3,7 @@ import "@/styles/globals.css";
 import { Metadata } from "next";
 import { siteConfig } from "@/config/site";
 import { Providers } from "./providers";
+import CookieConsent from "@/components/cookies/CookieConsent";
 import localFont from "next/font/local";
 
 const pixelFont = localFont({ src: "../public/fonts/PixAntiqua.ttf" });
@@ -36,6 +37,7 @@ export default function RootLayout({
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "dark" }}>
           {children}
+          <CookieConsent />
         </Providers>
       </body>
     </html>

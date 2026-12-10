@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import CookieSettingsButton from "@/components/cookies/CookieSettingsButton";
+
 const LINKS = [
   { href: "/about", label: "Sobre a Gauford" },
   { href: "/contato", label: "Contato" },
@@ -27,6 +29,7 @@ export default function SiteFooter() {
               {l.label}
             </Link>
           ))}
+          <CookieSettingsButton />
         </nav>
       </div>
       <div className="border-t border-white/10">

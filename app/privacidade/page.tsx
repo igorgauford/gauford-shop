@@ -34,8 +34,14 @@ export default function PrivacidadePage() {
         </li>
         <li>Atendimento: mensagens que você envia nos chamados de suporte.</li>
         <li>
-          Navegação: apenas o cookie de sessão, para manter você conectado.
-          Não usamos cookies de publicidade.
+          Navegação e cookies: usamos cookies estritamente necessários para
+          manter você conectado, guardar seu carrinho e proteger a loja.
+          Cookies adicionais (preferências, estatísticas e marketing) só são
+          ativados com o seu consentimento, que fica registrado com data e
+          versão do aviso e pode ser consultado, alterado ou revogado a
+          qualquer momento em “Configurações de cookies”, no rodapé. Hoje a
+          loja não usa nenhuma ferramenta de rastreamento ou publicidade de
+          terceiros.
         </li>
       </ul>
       <h2>Para que usamos</h2>
