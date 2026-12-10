@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import SupplierForm from "@/components/admin/SupplierForm";
 import { brl } from "@/components/shop/ProductMiniCard";
 import { db } from "@/lib/db";
+import { getSupplierMetrics } from "@/lib/suppliers/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +79,7 @@ export default async function EditSupplierPage({
     }),
   ]);
   const totalProducts = productCounts.reduce((a, c) => a + c._count, 0);
+  const metrics = await getSupplierMetrics(id);
   const revenue = orders.reduce((a, o) => a + o.totalCents, 0);
   const mode = MODE_INFO[supplier.integrationMode] ?? MODE_INFO.MANUAL;
 
@@ -150,6 +152,83 @@ export default async function EditSupplierPage({
             oficiais e autorizadas.
           </p>
         </div>
+      </div>
+
+      <div className="mt-6 rounded-xl bg-white p-5 shadow">
+        <h2 className="mb-3 font-semibold text-[#0b1f3a]">
+          Desempenho (dados reais)
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="text-xs text-slate-500">Confiabilidade</p>
+            {metrics.reliability != null ? (
+              <p
+                className={`text-2xl font-bold ${
+                  metrics.reliability >= 80
+                    ? "text-emerald-600"
+                    : metrics.reliability >= 50
+                      ? "text-amber-600"
+                      : "text-red-600"
+                }`}
+              >
+                {metrics.reliability}
+                <span className="text-sm font-medium text-slate-400">/100</span>
+              </p>
+            ) : (
+              <p className="text-sm font-medium text-slate-500">
+                Sem dados ainda
+              </p>
+            )}
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Pedidos entregues</p>
+            <p className="text-2xl font-bold text-[#0b1f3a]">
+              {metrics.deliveredCount}
+            </p>
+            <p className="text-xs text-slate-400">
+              {metrics.avgRealDeliveryDays != null
+                ? `tempo médio até a entrega: ${String(metrics.avgRealDeliveryDays).replace(".", ",")} dia(s)`
+                : "tempo de entrega: sem entregas ainda"}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">
+              Cancelados após pagamento
+            </p>
+            <p className="text-2xl font-bold text-[#0b1f3a]">
+              {metrics.paidThenCancelled}
+            </p>
+            <p className="text-xs text-slate-400">
+              {metrics.cancelRatePercent != null
+                ? `taxa de ${String(metrics.cancelRatePercent).replace(".", ",")}% dos pedidos resolvidos`
+                : "sem pedidos resolvidos ainda"}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">
+              Integrações (30 dias)
+            </p>
+            <p className="text-2xl font-bold text-[#0b1f3a]">
+              {metrics.logsTotal30d}
+            </p>
+            <p className="text-xs text-slate-400">
+              {metrics.failureRatePercent != null
+                ? `${metrics.logsErrors30d} erro(s) · taxa de falha de ${String(metrics.failureRatePercent).replace(".", ",")}%`
+                : "nenhum registro no período"}
+            </p>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-slate-400">
+          Prazo médio prometido nos produtos:{" "}
+          {metrics.avgPromisedDays != null
+            ? `${String(metrics.avgPromisedDays).replace(".", ",")} dia(s)`
+            : "não informado"}
+          . O tempo até a entrega usa a última atualização dos pedidos
+          entregues. A confiabilidade combina taxa de falhas das
+          integrações, cancelamentos após pagamento e o último erro
+          registrado — e também entra na pontuação de oportunidades dos
+          produtos deste fornecedor.
+        </p>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

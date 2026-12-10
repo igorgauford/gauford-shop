@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getSupplierMetrics } from "@/lib/suppliers/metrics";
 import {
   effectiveMarginPercent,
   profitAtPrice,
@@ -57,6 +58,13 @@ export async function scoreAllProducts(): Promise<ScoringRunResult> {
   );
 
   let opportunities = 0;
+  // Confiabilidade real por fornecedor (Etapa E), quando há dados.
+  const reliabilityMap = new Map<number, number | null>();
+  for (const sid of Array.from(new Set(products.map((p) => p.supplierId)))) {
+    const metrics = await getSupplierMetrics(sid).catch(() => null);
+    reliabilityMap.set(sid, metrics?.reliability ?? null);
+  }
+
   for (const p of products) {
     const priceInput = { costCents: p.costCents, shippingCents: p.shippingCents };
     const atSale =
@@ -109,6 +117,7 @@ export async function scoreAllProducts(): Promise<ScoringRunResult> {
         integrationMode: p.supplier.integrationMode,
         hasError: p.supplier.lastError != null,
         productCount: supplierCountMap.get(p.supplierId) ?? 0,
+        reliability: reliabilityMap.get(p.supplierId) ?? null,
       },
       minMarginPercent: config.minMarginPercent,
       desiredMarginPercent: config.desiredMarginPercent,

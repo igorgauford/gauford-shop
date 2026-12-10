@@ -23,6 +23,8 @@ export interface ScoreSupplier {
   integrationMode: string;
   hasError: boolean;
   productCount: number;
+  /** Confiabilidade real 0–100 (Etapa E); null = sem dados ainda. */
+  reliability?: number | null;
 }
 
 export interface ScoreInput {
@@ -190,6 +192,19 @@ export function scoreProduct(input: ScoreInput): ScoreResult {
   if (input.supplier.hasError) {
     fornecedor -= 4;
     reasons.push("fornecedor com erro registrado na última integração");
+  }
+  if (input.supplier.reliability != null) {
+    if (input.supplier.reliability >= 80) {
+      fornecedor += 2;
+      reasons.push(
+        `fornecedor confiável na prática (confiabilidade ${input.supplier.reliability}/100)`,
+      );
+    } else if (input.supplier.reliability < 50) {
+      fornecedor -= 3;
+      reasons.push(
+        `confiabilidade real do fornecedor baixa (${input.supplier.reliability}/100)`,
+      );
+    }
   }
   fornecedor = Math.min(15, Math.max(0, fornecedor));
 
