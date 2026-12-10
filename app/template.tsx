@@ -1,3 +1,5 @@
+import ScrollToTop from "@/components/ScrollToTop";
+
 /**
  * Template raiz das páginas.
  *
@@ -8,7 +10,14 @@
  * (2) cada clique custava ~0,8s de animação antes de navegar e mais
  * ~0,8s para revelar a página, deixando o site lento. Removida: a
  * navegação agora é a padrão do Next (instantânea, com prefetch).
+ *
+ * O ScrollToTop garante que toda página abra do topo (ver o componente).
  */
 export default function Template({ children }: { children: React.ReactNode }) {
-  return <div>{children}</div>;
+  return (
+    <div>
+      <ScrollToTop />
+      {children}
+    </div>
+  );
 }
