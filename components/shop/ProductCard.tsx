@@ -31,7 +31,7 @@ export default function ProductCard({ item, index }: ComponentProps) {
         <Card
           shadow="sm"
           key={index}
-          className="mb-4 h-12 w-12 transform animate-pulse shadow-2xl transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24"
+          className="mb-4 h-12 w-12 transform animate-pulse bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24"
         >
           <CardBody className="flex items-center overflow-hidden bg-none p-0">
             <Image
@@ -40,14 +40,6 @@ export default function ProductCard({ item, index }: ComponentProps) {
               width={64}
               height={64}
               alt={item.title}
-            />
-            <Image
-              className="absolute inset-0 h-full w-full object-cover"
-              src="/kakele/box.png"
-              width={100}
-              height={300}
-              quality={100}
-              alt=""
             />
           </CardBody>
         </Card>
@@ -76,7 +68,7 @@ export function ProductCardDisabled({ item, index }: ComponentProps) {
       <Card
         shadow="sm"
         key={index}
-        className="mb-4 h-12 w-12 transform animate-pulse shadow-2xl transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24"
+        className="mb-4 h-12 w-12 transform animate-pulse bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24"
       >
         <CardBody className="flex items-center overflow-hidden bg-none p-0">
           <Image
@@ -85,14 +77,6 @@ export function ProductCardDisabled({ item, index }: ComponentProps) {
             width={64}
             height={64}
             alt={item.title}
-          />
-          <Image
-            className="absolute inset-0 h-full w-full object-cover grayscale"
-            src="/kakele/box.png"
-            width={100}
-            height={300}
-            quality={100}
-            alt=""
           />
           <div className="absolute left-2 top-2 z-10 rotate-[-10deg] rounded-xl bg-red-500 px-1 text-[8px] font-bold sm:text-[10px] lg:text-xs">
             Em Breve
