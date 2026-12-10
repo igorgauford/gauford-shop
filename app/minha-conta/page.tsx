@@ -1,0 +1,61 @@
+import Link from "next/link";
+
+import AuthForms from "@/components/customer/AuthForms";
+import ShopHeader from "@/components/shop/ShopHeader";
+import { getCustomerSession } from "@/lib/customer-auth";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+export default async function MinhaContaPage() {
+  const session = getCustomerSession();
+  const customer = session
+    ? await db.customer.findUnique({ where: { id: session.customerId } })
+    : null;
+
+  return (
+    <div className="min-h-screen bg-[#0b1f3a] text-white">
+      <ShopHeader active="conta" />
+      <main className="mx-auto max-w-6xl px-4 pb-16">
+        <h1 className="mt-4 text-3xl font-bold">Minha conta</h1>
+
+        {customer ? (
+          <div className="mt-6 max-w-md rounded-xl bg-white p-6 text-slate-900 shadow">
+            <p className="text-lg font-semibold">{customer.name}</p>
+            <p className="mt-1 text-sm text-slate-500">{customer.email}</p>
+            {customer.phone && (
+              <p className="text-sm text-slate-500">{customer.phone}</p>
+            )}
+            <p className="mt-1 text-xs text-slate-400">
+              Cliente desde {customer.createdAt.toLocaleDateString("pt-BR")}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                href="/meus-pedidos"
+                className="rounded bg-amber-500 px-4 py-2 font-semibold text-[#0b1f3a]"
+              >
+                Ver meus pedidos
+              </Link>
+              <form action="/api/customer/logout" method="post">
+                <button
+                  type="submit"
+                  className="rounded bg-slate-100 px-4 py-2 font-semibold text-slate-700"
+                >
+                  Sair
+                </button>
+              </form>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-6">
+            <AuthForms />
+            <p className="mx-auto mt-4 max-w-md text-center text-sm text-slate-300">
+              Com uma conta você acompanha seus pedidos e o rastreio das
+              entregas em um só lugar.
+            </p>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

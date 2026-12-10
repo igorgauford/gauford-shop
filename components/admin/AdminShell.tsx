@@ -28,7 +28,7 @@ const GROUPS: NavGroup[] = [
       { href: "/admin/pedidos", label: "Pedidos", area: "PEDIDOS" },
       { href: "/admin/produtos", label: "Produtos", area: "PRODUTOS", ready: true },
       { href: "/admin/categorias", label: "Categorias", area: "CATEGORIAS", ready: true },
-      { href: "/admin/clientes", label: "Clientes", area: "CLIENTES" },
+      { href: "/admin/clientes", label: "Clientes", area: "CLIENTES", ready: true },
     ],
   },
   {
@@ -53,8 +53,8 @@ const GROUPS: NavGroup[] = [
     title: "Configurações",
     items: [
       { href: "/admin/automacoes", label: "Automações", area: "AUTOMACOES" },
-      { href: "/admin/marketing", label: "Marketing e cupons", area: "MARKETING" },
-      { href: "/admin/atendimento", label: "Atendimento", area: "ATENDIMENTO" },
+      { href: "/admin/marketing", label: "Marketing e cupons", area: "MARKETING", ready: true },
+      { href: "/admin/atendimento", label: "Atendimento", area: "ATENDIMENTO", ready: true },
       { href: "/admin/seguranca", label: "Segurança e permissões", area: "SEGURANCA", ready: true },
       { href: "/admin/configuracoes", label: "Configurações gerais", area: "CONFIGURACOES" },
     ],

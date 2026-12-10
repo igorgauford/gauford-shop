@@ -14,10 +14,24 @@ export default function ProductsContainer() {
 
   const products = [
     {
-      title: "Cassino",
-      img: "/kakele/cassino.png",
+      title: "Início",
+      img: "/kakele/inicio.png",
       href: "/",
-      disabled: true,
+    },
+    {
+      title: "Loja",
+      img: "/kakele/loja.png",
+      href: "/loja",
+    },
+    {
+      title: "Categorias",
+      img: "/kakele/categorias.png",
+      href: "/loja",
+    },
+    {
+      title: "Ofertas",
+      img: "/kakele/ofertas.png",
+      href: "/loja?ofertas=1",
     },
     {
       title: "Coins",
@@ -27,32 +41,27 @@ export default function ProductsContainer() {
     {
       title: "Tesouros",
       img: "/kakele/treasure.png",
-      href: "/",
-      disabled: true,
-    },
-    {
-      title: "Loja",
-      img: "/kakele/loja.png",
-      href: "/",
-      disabled: true,
+      href: "/loja?destaques=1",
     },
     {
       title: "Minha conta",
       img: "/kakele/conta.png",
-      href: "/",
-      disabled: true,
+      href: "/minha-conta",
+    },
+    {
+      title: "Meus pedidos",
+      img: "/kakele/pedidos.png",
+      href: "/meus-pedidos",
     },
     {
       title: "Suporte",
       img: "/kakele/suporte.png",
-      href: "/",
-      disabled: true,
+      href: "/suporte",
     },
     {
       title: "Eventos",
       img: "/kakele/eventos.png",
-      href: "/",
-      disabled: true,
+      href: "/eventos",
     },
   ];
 

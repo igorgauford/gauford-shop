@@ -14,7 +14,7 @@ function brl(cents: number): string {
 export default async function LojaPage({
   searchParams,
 }: {
-  searchParams: { categoria?: string; q?: string; destaques?: string };
+  searchParams: { categoria?: string; q?: string; destaques?: string; ofertas?: string };
 }) {
   const categories = await db.category.findMany({
     where: {
@@ -28,7 +28,7 @@ export default async function LojaPage({
     ? categories.find((c) => c.slug === searchParams.categoria)
     : undefined;
 
-  const products = await db.marketplaceProduct.findMany({
+  let products = await db.marketplaceProduct.findMany({
     where: {
       status: "ACTIVE",
       ...(selected ? { categoryId: selected.id } : {}),
@@ -38,8 +38,24 @@ export default async function LojaPage({
         : {}),
     },
     orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
-    include: { categoryRef: true },
+    include: {
+      categoryRef: true,
+      priceHistory: { orderBy: { createdAt: "desc" }, take: 2 },
+    },
   });
+
+  // Ofertas = produtos cujo preco caiu em relacao ao registro anterior.
+  const oldPrice = new Map<number, number>();
+  if (searchParams.ofertas) {
+    products = products.filter((p) => {
+      const prev = p.priceHistory[1];
+      if (prev && prev.salePriceCents > p.salePriceCents) {
+        oldPrice.set(p.id, prev.salePriceCents);
+        return true;
+      }
+      return false;
+    });
+  }
 
   const chip = (active: boolean) =>
     `rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
@@ -68,9 +84,11 @@ export default async function LojaPage({
         <h1 className="mt-4 text-3xl font-bold">
           {searchParams.destaques
             ? "Tesouros em destaque"
-            : selected
-              ? selected.name
-              : "Loja"}
+            : searchParams.ofertas
+              ? "Ofertas"
+              : selected
+                ? selected.name
+                : "Loja"}
         </h1>
 
         <form method="get" className="mt-4 flex max-w-md gap-2">
@@ -106,6 +124,9 @@ export default async function LojaPage({
           ))}
           <Link href="/loja?destaques=1" className={chip(!!searchParams.destaques)}>
             Tesouros
+          </Link>
+          <Link href="/loja?ofertas=1" className={chip(!!searchParams.ofertas)}>
+            Ofertas
           </Link>
         </div>
 
@@ -144,6 +165,11 @@ export default async function LojaPage({
                   <p className="mt-0.5 line-clamp-2 min-h-10 font-medium leading-snug">
                     {p.title}
                   </p>
+                  {oldPrice.has(p.id) && (
+                    <p className="mt-2 text-sm text-slate-400 line-through">
+                      {brl(oldPrice.get(p.id)!)}
+                    </p>
+                  )}
                   <p className="mt-2 text-lg font-bold text-[#0b1f3a]">
                     {brl(p.salePriceCents)}
                   </p>
