@@ -1,0 +1,131 @@
+import { saveProduct } from "@/lib/catalog/actions";
+import type { Category, MarketplaceProduct, Supplier } from "@prisma/client";
+
+const inputCls =
+  "mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm";
+
+function reais(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined) return "";
+  return (cents / 100).toFixed(2).replace(".", ",");
+}
+
+export default function ProductForm({
+  product,
+  suppliers,
+  categories,
+}: {
+  product?: MarketplaceProduct | null;
+  suppliers: Supplier[];
+  categories: Category[];
+}) {
+  const p = product;
+  return (
+    <form
+      action={saveProduct}
+      className="grid gap-4 rounded-xl bg-white p-5 shadow sm:grid-cols-2"
+    >
+      {p && <input type="hidden" name="id" value={p.id} />}
+      <label className="block text-sm font-medium sm:col-span-2">
+        Título do produto *
+        <input name="title" required defaultValue={p?.title || ""} className={inputCls} />
+      </label>
+      <label className="block text-sm font-medium">
+        Fornecedor *
+        <select name="supplierId" required className={inputCls} defaultValue={p?.supplierId || ""}>
+          <option value="" disabled>
+            Selecione…
+          </option>
+          {suppliers.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block text-sm font-medium">
+        Categoria
+        <select name="categoryId" className={inputCls} defaultValue={p?.categoryId || ""}>
+          <option value="">Sem categoria</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
+        Link do produto no fornecedor *
+        <input
+          name="sourceUrl"
+          type="url"
+          required
+          defaultValue={p?.sourceUrl || ""}
+          className={inputCls}
+          placeholder="https://…"
+        />
+      </label>
+      <label className="block text-sm font-medium">
+        Código no fornecedor (opcional)
+        <input
+          name="supplierProductId"
+          defaultValue={p?.supplierProductId || ""}
+          className={inputCls}
+        />
+      </label>
+      <label className="block text-sm font-medium">
+        SKU interno {p ? "" : "(vazio = gera automático)"}
+        <input name="sku" defaultValue={p?.sku || ""} className={inputCls} disabled={!!p} />
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
+        Descrição
+        <textarea name="description" rows={3} defaultValue={p?.description || ""} className={inputCls} />
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
+        URL da imagem
+        <input name="imageUrl" type="url" defaultValue={p?.imageUrl || ""} className={inputCls} placeholder="https://…" />
+      </label>
+      <label className="block text-sm font-medium">
+        Custo no fornecedor (R$) *
+        <input name="cost" required inputMode="decimal" defaultValue={reais(p?.costCents)} className={inputCls} placeholder="0,00" />
+      </label>
+      <label className="block text-sm font-medium">
+        Frete do fornecedor (R$)
+        <input name="shipping" inputMode="decimal" defaultValue={reais(p?.shippingCents)} className={inputCls} placeholder="0,00" />
+      </label>
+      <label className="block text-sm font-medium">
+        Preço de venda (R$) *
+        <input name="salePrice" required inputMode="decimal" defaultValue={reais(p?.salePriceCents)} className={inputCls} placeholder="0,00" />
+      </label>
+      <label className="block text-sm font-medium">
+        Situação
+        <select name="status" className={inputCls} defaultValue={p?.status || "DRAFT"}>
+          <option value="DRAFT">Rascunho</option>
+          <option value="ACTIVE">Ativo (na vitrine)</option>
+          <option value="PAUSED">Pausado</option>
+          <option value="OUT_OF_STOCK">Sem estoque</option>
+          <option value="INACTIVE">Inativo</option>
+        </select>
+      </label>
+      <label className="block text-sm font-medium">
+        Estoque (vazio = não controlado)
+        <input name="stock" type="number" min={0} defaultValue={p?.stock ?? ""} className={inputCls} />
+      </label>
+      <label className="block text-sm font-medium">
+        Prazo estimado (dias)
+        <input name="estimatedDays" type="number" min={0} defaultValue={p?.estimatedDays ?? ""} className={inputCls} />
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
+        <input type="checkbox" name="featured" defaultChecked={p?.featured} className="h-4 w-4" />
+        Produto em destaque (aparece em Tesouros)
+      </label>
+      <div className="sm:col-span-2">
+        <button
+          type="submit"
+          className="rounded bg-[#0b1f3a] px-5 py-2 font-semibold text-white hover:bg-[#123058]"
+        >
+          {p ? "Salvar alterações" : "Cadastrar produto"}
+        </button>
+      </div>
+    </form>
+  );
+}

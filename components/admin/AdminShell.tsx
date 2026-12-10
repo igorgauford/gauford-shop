@@ -26,8 +26,8 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/admin", label: "Dashboard", area: "DASHBOARD", exact: true, ready: true },
       { href: "/admin/pedidos", label: "Pedidos", area: "PEDIDOS" },
-      { href: "/admin/produtos", label: "Produtos", area: "PRODUTOS" },
-      { href: "/admin/categorias", label: "Categorias", area: "CATEGORIAS" },
+      { href: "/admin/produtos", label: "Produtos", area: "PRODUTOS", ready: true },
+      { href: "/admin/categorias", label: "Categorias", area: "CATEGORIAS", ready: true },
       { href: "/admin/clientes", label: "Clientes", area: "CLIENTES" },
     ],
   },

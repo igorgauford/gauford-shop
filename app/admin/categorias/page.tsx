@@ -1,0 +1,82 @@
+import AccessDenied from "@/components/admin/AccessDenied";
+import { getAdminSession } from "@/lib/auth";
+import { createCategory, toggleCategory } from "@/lib/catalog/actions";
+import { db } from "@/lib/db";
+import { can } from "@/lib/permissions";
+
+export const dynamic = "force-dynamic";
+
+const inputCls =
+  "mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm";
+
+export default async function CategoriesPage() {
+  const session = getAdminSession();
+  if (!session || !can(session.role, "CATEGORIAS")) return <AccessDenied />;
+
+  const categories = await db.category.findMany({
+    orderBy: { name: "asc" },
+    include: { _count: { select: { products: true } } },
+  });
+
+  return (
+    <div>
+      <h1 className="mb-4 text-2xl font-bold text-[#0b1f3a]">Categorias</h1>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-xl bg-white p-5 shadow">
+          {categories.length === 0 ? (
+            <p className="text-sm text-slate-500">Nenhuma categoria ainda.</p>
+          ) : (
+            <ul className="divide-y text-sm">
+              {categories.map((c) => (
+                <li key={c.id} className="flex items-center gap-3 py-2">
+                  <div>
+                    <p className="font-medium">{c.name}</p>
+                    <p className="text-xs text-slate-500">
+                      /loja?categoria={c.slug} · {c._count.products} produto(s)
+                    </p>
+                  </div>
+                  <form action={toggleCategory} className="ml-auto">
+                    <input type="hidden" name="id" value={c.id} />
+                    <input
+                      type="hidden"
+                      name="active"
+                      value={c.active ? "false" : "true"}
+                    />
+                    <button
+                      type="submit"
+                      className={`rounded-full px-2 py-1 text-xs font-semibold ${
+                        c.active
+                          ? "bg-green-100 text-green-700"
+                          : "bg-slate-200 text-slate-600"
+                      }`}
+                    >
+                      {c.active ? "Ativa" : "Inativa"}
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <form
+          action={createCategory}
+          className="h-fit rounded-xl bg-white p-5 shadow"
+        >
+          <h2 className="mb-3 font-semibold text-[#0b1f3a]">Nova categoria</h2>
+          <label className="block text-sm font-medium">
+            Nome
+            <input name="name" required className={inputCls} placeholder="Ex.: Eletrônicos" />
+          </label>
+          <button
+            type="submit"
+            className="mt-3 rounded bg-[#0b1f3a] px-4 py-2 font-semibold text-white hover:bg-[#123058]"
+          >
+            Criar categoria
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

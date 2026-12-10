@@ -1,0 +1,150 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { MarketplaceProductStatus } from "@prisma/client";
+
+import { getAdminSession } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { can, type AdminArea } from "@/lib/permissions";
+
+function requireArea(area: AdminArea) {
+  const session = getAdminSession();
+  if (!session || !can(session.role, area)) {
+    throw new Error("Acesso negado");
+  }
+  return session;
+}
+
+/** "199,90" -> 19990 (centavos). Retorna null se vazio/inválido. */
+function parseReais(value: FormDataEntryValue | null): number | null {
+  const raw = String(value || "").trim().replace(/\./g, "").replace(",", ".");
+  if (!raw) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+
+function parseIntOrNull(value: FormDataEntryValue | null): number | null {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+function slugify(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+/* ------------------------------- Categorias ------------------------------ */
+
+export async function createCategory(formData: FormData) {
+  requireArea("CATEGORIAS");
+  const name = String(formData.get("name") || "").trim();
+  if (!name) throw new Error("Informe o nome da categoria");
+  await db.category.create({ data: { name, slug: slugify(name) } });
+  revalidatePath("/admin/categorias");
+  revalidatePath("/loja");
+}
+
+export async function toggleCategory(formData: FormData) {
+  requireArea("CATEGORIAS");
+  const id = Number(formData.get("id"));
+  const active = formData.get("active") === "true";
+  if (!id) throw new Error("Categoria inválida");
+  await db.category.update({ where: { id }, data: { active } });
+  revalidatePath("/admin/categorias");
+  revalidatePath("/loja");
+}
+
+/* -------------------------------- Produtos ------------------------------- */
+
+export async function saveProduct(formData: FormData) {
+  requireArea("PRODUTOS");
+  const id = parseIntOrNull(formData.get("id"));
+  const supplierId = parseIntOrNull(formData.get("supplierId"));
+  const title = String(formData.get("title") || "").trim();
+  const sourceUrl = String(formData.get("sourceUrl") || "").trim();
+  const costCents = parseReais(formData.get("cost"));
+  const salePriceCents = parseReais(formData.get("salePrice"));
+  if (!supplierId || !title || !sourceUrl || costCents === null || salePriceCents === null) {
+    throw new Error("Preencha fornecedor, título, link de origem, custo e preço de venda");
+  }
+  const status = String(
+    formData.get("status") || "DRAFT",
+  ) as MarketplaceProductStatus;
+
+  const data = {
+    supplierId,
+    supplierProductId: String(formData.get("supplierProductId") || "").trim() || null,
+    sourceUrl,
+    title,
+    description: String(formData.get("description") || "").trim() || null,
+    imageUrl: String(formData.get("imageUrl") || "").trim() || null,
+    categoryId: parseIntOrNull(formData.get("categoryId")),
+    featured: formData.get("featured") === "on",
+    costCents,
+    shippingCents: parseReais(formData.get("shipping")) ?? 0,
+    salePriceCents,
+    status,
+    stock: parseIntOrNull(formData.get("stock")),
+    estimatedDays: parseIntOrNull(formData.get("estimatedDays")),
+    // Cadastro/edição manual = conferência feita agora.
+    lastCheckedAt: new Date(),
+  };
+
+  if (id) {
+    const before = await db.marketplaceProduct.findUnique({ where: { id } });
+    const updated = await db.marketplaceProduct.update({ where: { id }, data });
+    if (
+      before &&
+      (before.salePriceCents !== updated.salePriceCents ||
+        before.costCents !== updated.costCents ||
+        before.shippingCents !== updated.shippingCents)
+    ) {
+      await db.priceHistory.create({
+        data: {
+          productId: id,
+          costCents: updated.costCents,
+          salePriceCents: updated.salePriceCents,
+          reason: "manual-edit",
+        },
+      });
+    }
+  } else {
+    const sku =
+      String(formData.get("sku") || "").trim() ||
+      `MKT-${Date.now().toString(36).toUpperCase()}`;
+    const created = await db.marketplaceProduct.create({ data: { ...data, sku } });
+    await db.priceHistory.create({
+      data: {
+        productId: created.id,
+        costCents: created.costCents,
+        salePriceCents: created.salePriceCents,
+        reason: "manual-create",
+      },
+    });
+  }
+
+  revalidatePath("/admin/produtos");
+  revalidatePath("/loja");
+  redirect("/admin/produtos");
+}
+
+export async function setProductStatus(formData: FormData) {
+  requireArea("PRODUTOS");
+  const id = Number(formData.get("id"));
+  const status = String(formData.get("status") || "") as MarketplaceProductStatus;
+  if (!id || !status) throw new Error("Produto inválido");
+  await db.marketplaceProduct.update({
+    where: { id },
+    data: { status, lastCheckedAt: new Date() },
+  });
+  revalidatePath("/admin/produtos");
+  revalidatePath("/loja");
+}

@@ -120,7 +120,9 @@ model MarketplaceProduct {
   title             String
   description       String?
   imageUrl          String?
-  category          String?
+  categoryId        Int?
+  categoryRef       Category?                @relation(fields: [categoryId], references: [id])
+  featured          Boolean                  @default(false)
   costCents         Int
   shippingCents     Int                      @default(0)
   salePriceCents    Int
@@ -263,6 +265,17 @@ model AdminAccessLog {
   action    String
   success   Boolean
   createdAt DateTime @default(now())
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  slug      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products MarketplaceProduct[]
 }
 
 enum AdminRole {
