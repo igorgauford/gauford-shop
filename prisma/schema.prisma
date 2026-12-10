@@ -190,6 +190,7 @@ model OrderItem {
   title          String
   quantity       Int
   unitCostCents  Int
+  unitShippingCents Int              @default(0)
   unitPriceCents Int
 }
 
@@ -206,6 +207,9 @@ model Payment {
   grossCents       Int
   feeCents         Int?
   netCents         Int?
+  pixCopyPaste     String?
+  pixQrImageUrl    String?
+  expiresAt        DateTime?
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 }

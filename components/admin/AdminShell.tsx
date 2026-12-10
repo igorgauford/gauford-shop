@@ -25,7 +25,7 @@ const GROUPS: NavGroup[] = [
     title: "Gerenciamento",
     items: [
       { href: "/admin", label: "Dashboard", area: "DASHBOARD", exact: true, ready: true },
-      { href: "/admin/pedidos", label: "Pedidos", area: "PEDIDOS" },
+      { href: "/admin/pedidos", label: "Pedidos", area: "PEDIDOS", ready: true },
       { href: "/admin/produtos", label: "Produtos", area: "PRODUTOS", ready: true },
       { href: "/admin/categorias", label: "Categorias", area: "CATEGORIAS", ready: true },
       { href: "/admin/clientes", label: "Clientes", area: "CLIENTES", ready: true },
@@ -37,7 +37,7 @@ const GROUPS: NavGroup[] = [
       { href: "/admin/fornecedores", label: "Fornecedores", area: "FORNECEDORES", ready: true },
       { href: "/admin/importar", label: "Importar produtos", area: "IMPORTAR", ready: true },
       { href: "/admin/sincronizacao", label: "Sincronização", area: "SINCRONIZACAO" },
-      { href: "/admin/entregas", label: "Entregas e rastreamento", area: "ENTREGAS" },
+      { href: "/admin/entregas", label: "Entregas e rastreamento", area: "ENTREGAS", ready: true },
     ],
   },
   {
@@ -45,7 +45,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/financeiro", label: "Financeiro", area: "FINANCEIRO" },
       { href: "/admin/relatorios", label: "Lucros e relatórios", area: "FINANCEIRO" },
-      { href: "/admin/pagamentos", label: "Pagamentos", area: "FINANCEIRO" },
+      { href: "/admin/pagamentos", label: "Pagamentos", area: "FINANCEIRO", ready: true },
       { href: "/admin/precificacao", label: "Precificação", area: "PRECIFICACAO", ready: true },
     ],
   },

@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import ShopHeader from "@/components/shop/ShopHeader";
+import { ORDER_STATUS_LABEL } from "@/lib/customer-auth";
+import { db } from "@/lib/db";
+import { syncOrderPayment } from "@/lib/payment/sync";
+
+export const dynamic = "force-dynamic";
+
+function brl(cents: number): string {
+  return (cents / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
+export default async function CheckoutSuccessPage({
+  searchParams,
+}: {
+  searchParams: { pedido?: string };
+}) {
+  const code = String(searchParams.pedido || "");
+  let order = await db.order.findUnique({
+    where: { code },
+    include: { payments: true, items: true },
+  });
+  if (!order) notFound();
+
+  // Atualiza a situação direto no PagBank ao abrir a página (melhor esforço).
+  const payment = order.payments[0];
+  if (payment && payment.status === "PENDING" && payment.providerOrderId) {
+    try {
+      await syncOrderPayment(order.id);
+      order = await db.order.findUnique({
+        where: { code },
+        include: { payments: true, items: true },
+      });
+    } catch {
+      // Mantém os dados locais se o PagBank não responder.
+    }
+  }
+  if (!order) notFound();
+  const pay = order.payments[0];
+  const paid = pay?.status === "PAID";
+
+  return (
+    <div className="min-h-screen bg-[#0b1f3a] text-white">
+      <ShopHeader active="pedidos" />
+      <main className="mx-auto max-w-3xl px-4 pb-16">
+        <h1 className="mt-4 text-3xl font-bold">
+          {paid ? "Pagamento confirmado! 🎉" : "Pedido criado!"}
+        </h1>
+        <p className="mt-2 text-slate-300">
+          Pedido <span className="font-semibold text-white">{order.code}</span>{" "}
+          · {ORDER_STATUS_LABEL[order.status] || order.status}
+        </p>
+
+        <div className="mt-6 rounded-xl bg-white p-6 text-slate-900 shadow">
+          <ul className="divide-y text-sm">
+            {order.items.map((i) => (
+              <li key={i.id} className="flex justify-between py-2">
+                <span>
+                  {i.title} × {i.quantity}
+                </span>
+                <span>{brl(i.unitPriceCents * i.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          {order.discountCents > 0 && (
+            <p className="mt-2 text-sm text-green-700">
+              Desconto: −{brl(order.discountCents)}
+              {order.couponCode ? ` (cupom ${order.couponCode})` : ""}
+            </p>
+          )}
+          <p className="mt-2 flex justify-between border-t pt-2 font-bold">
+            <span>Total</span>
+            <span>{brl(order.totalCents)}</span>
+          </p>
+
+          {!paid && pay?.pixCopyPaste && (
+            <div className="mt-5">
+              <p className="font-semibold">Pague com Pix para confirmar:</p>
+              {pay.pixQrImageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={pay.pixQrImageUrl}
+                  alt="QR Code do Pix"
+                  className="mx-auto mt-3 h-56 w-56"
+                />
+              )}
+              <p className="mt-3 break-all rounded bg-slate-100 p-3 text-xs">
+                {pay.pixCopyPaste}
+              </p>
+              {pay.expiresAt && (
+                <p className="mt-2 text-sm text-slate-500">
+                  Válido até {pay.expiresAt.toLocaleString("pt-BR")}. Depois
+                  do pagamento, esta página mostra a confirmação ao ser
+                  recarregada.
+                </p>
+              )}
+            </div>
+          )}
+          {paid && (
+            <p className="mt-4 rounded bg-green-50 px-3 py-2 text-sm text-green-700">
+              Recebemos seu pagamento. Seu pedido entrou em processamento e o
+              rastreio aparece em Meus pedidos assim que for despachado.
+            </p>
+          )}
+        </div>
+
+        <div className="mt-5 flex gap-3">
+          <Link
+            href="/meus-pedidos"
+            className="rounded bg-amber-500 px-4 py-2 font-semibold text-[#0b1f3a]"
+          >
+            Acompanhar em Meus pedidos
+          </Link>
+          <Link
+            href="/loja"
+            className="rounded bg-white/10 px-4 py-2 font-semibold text-white"
+          >
+            Continuar comprando
+          </Link>
+        </div>
+      </main>
+    </div>
+  );
+}
