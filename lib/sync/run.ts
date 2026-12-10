@@ -1,3 +1,4 @@
+import { runPostPaymentChecks } from "@/lib/automation/postPayment";
 import { db } from "@/lib/db";
 import { syncOrderPayment } from "@/lib/payment/sync";
 
@@ -6,6 +7,8 @@ export interface SyncResult {
   confirmedPaid: number;
   cancelledExpired: number;
   staleAlerts: number;
+  postPaymentChecked: number;
+  postPaymentAlerts: number;
   errors: string[];
 }
 
@@ -25,6 +28,8 @@ export async function runSync(): Promise<SyncResult> {
     confirmedPaid: 0,
     cancelledExpired: 0,
     staleAlerts: 0,
+    postPaymentChecked: 0,
+    postPaymentAlerts: 0,
     errors: [],
   };
 
@@ -108,12 +113,23 @@ export async function runSync(): Promise<SyncResult> {
     result.staleAlerts++;
   }
 
+  /* 4) Verificação pós-pagamento dos pedidos pagos (Fase 7) */
+  try {
+    const post = await runPostPaymentChecks();
+    result.postPaymentChecked = post.checked;
+    result.postPaymentAlerts = post.alerts;
+  } catch (e) {
+    result.errors.push(
+      `Verificação pós-pagamento: ${e instanceof Error ? e.message : "erro"}`,
+    );
+  }
+
   /* Registro da execução */
   await db.integrationLog.create({
     data: {
       scope: "sync",
       level: result.errors.length > 0 ? "WARN" : "INFO",
-      message: `Sincronização executada: ${result.reconciled} pagamento(s) reconciliado(s), ${result.confirmedPaid} confirmado(s), ${result.cancelledExpired} pedido(s) vencido(s) cancelado(s), ${result.staleAlerts} alerta(s) de conferência.`,
+      message: `Sincronização executada: ${result.reconciled} pagamento(s) reconciliado(s), ${result.confirmedPaid} confirmado(s), ${result.cancelledExpired} pedido(s) vencido(s) cancelado(s), ${result.staleAlerts} alerta(s) de conferência, ${result.postPaymentChecked} verificação(ões) pós-pagamento (${result.postPaymentAlerts} com alerta).`,
     },
   });
 

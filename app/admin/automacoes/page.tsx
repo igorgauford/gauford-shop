@@ -11,14 +11,20 @@ export default async function AutomationsPage() {
   const session = getAdminSession();
   if (!session || !can(session.role, "AUTOMACOES")) return <AccessDenied />;
 
-  const [lastSync, pendingPayments, pricing] = await Promise.all([
-    db.integrationLog.findFirst({
-      where: { scope: "sync", message: { startsWith: "Sincronização executada" } },
-      orderBy: { createdAt: "desc" },
-    }),
-    db.payment.count({ where: { status: "PENDING" } }),
-    db.pricingConfig.findUnique({ where: { id: 1 } }),
-  ]);
+  const [lastSync, pendingPayments, pricing, lastCheck, paidAwaiting] =
+    await Promise.all([
+      db.integrationLog.findFirst({
+        where: { scope: "sync", message: { startsWith: "Sincronização executada" } },
+        orderBy: { createdAt: "desc" },
+      }),
+      db.payment.count({ where: { status: "PENDING" } }),
+      db.pricingConfig.findUnique({ where: { id: 1 } }),
+      db.integrationLog.findFirst({
+        where: { scope: "automation" },
+        orderBy: { createdAt: "desc" },
+      }),
+      db.order.count({ where: { status: "PAID" } }),
+    ]);
 
   const rows: { name: string; status: string; detail: string }[] = [
     {
@@ -39,6 +45,13 @@ export default async function AutomationsPage() {
       status: "Ativa",
       detail:
         "Pedidos Pix que vencem sem cobrança são cancelados na sincronização, com devolução de estoque e cupom.",
+    },
+    {
+      name: "Verificação pós-pagamento",
+      status: "Ativa",
+      detail: lastCheck
+        ? `${paidAwaiting} pedido(s) pago(s) aguardando compra no fornecedor. Última verificação registrada: ${lastCheck.createdAt.toLocaleString("pt-BR")} — ${lastCheck.message} Roda junto da sincronização (botão abaixo ou a cada 6h) e deixa alertas no histórico do fornecedor e em Sincronização.`
+        : `${paidAwaiting} pedido(s) pago(s) aguardando compra no fornecedor. Confere disponibilidade, custo atual, margem e prazo de cada pedido pago e registra o veredito; roda junto da sincronização (botão abaixo ou a cada 6h).`,
     },
     {
       name: "Pausa automática por margem",
