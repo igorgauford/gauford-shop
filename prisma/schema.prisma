@@ -120,6 +120,8 @@ model MarketplaceProduct {
   title             String
   description       String?
   imageUrl          String?
+  brand             String?
+  specs             Json?
   categoryId        Int?
   categoryRef       Category?                @relation(fields: [categoryId], references: [id])
   featured          Boolean                  @default(false)
@@ -135,6 +137,54 @@ model MarketplaceProduct {
 
   priceHistory PriceHistory[]
   orderItems   OrderItem[]
+  images       ProductImage[]
+  reviews      Review[]
+  favorites    Favorite[]
+}
+
+model ProductImage {
+  id        Int                @id @default(autoincrement())
+  productId Int
+  product   MarketplaceProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  sortOrder Int                @default(0)
+  createdAt DateTime           @default(now())
+}
+
+model Review {
+  id         Int                @id @default(autoincrement())
+  productId  Int
+  product    MarketplaceProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerId Int?
+  customer   Customer?          @relation(fields: [customerId], references: [id])
+  authorName String
+  rating     Int
+  comment    String?
+  approved   Boolean            @default(true)
+  createdAt  DateTime           @default(now())
+}
+
+model Favorite {
+  id         Int                @id @default(autoincrement())
+  customerId Int
+  customer   Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  productId  Int
+  product    MarketplaceProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt  DateTime           @default(now())
+
+  @@unique([customerId, productId])
+}
+
+model Banner {
+  id        Int      @id @default(autoincrement())
+  title     String
+  subtitle  String?
+  imageUrl  String?
+  linkUrl   String?
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model PriceHistory {
@@ -282,6 +332,8 @@ model Customer {
   passwordHash String
   phone        String?
   createdAt    DateTime @default(now())
+  favorites    Favorite[]
+  reviews      Review[]
   updatedAt    DateTime @updatedAt
 
   orders Order[]
@@ -339,6 +391,9 @@ model Category {
   name      String   @unique
   slug      String   @unique
   active    Boolean  @default(true)
+  parentId  Int?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryTree")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

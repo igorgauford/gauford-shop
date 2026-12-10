@@ -20,7 +20,7 @@ export default async function EditProductPage({
 
   const id = Number(params.id);
   const [product, suppliers, categories, history] = await Promise.all([
-    db.marketplaceProduct.findUnique({ where: { id } }),
+    db.marketplaceProduct.findUnique({ where: { id }, include: { images: { orderBy: { sortOrder: "asc" } } } }),
     db.supplier.findMany({ orderBy: { name: "asc" } }),
     db.category.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
     db.priceHistory.findMany({
@@ -46,7 +46,7 @@ export default async function EditProductPage({
           existente.
         </p>
       )}
-      <ProductForm product={product} suppliers={suppliers} categories={categories} />
+      <ProductForm product={product} suppliers={suppliers} categories={categories} images={product.images} />
 
       <div className="mt-6 rounded-xl bg-white p-5 shadow">
         <h2 className="mb-3 font-semibold text-[#0b1f3a]">Histórico de preços</h2>

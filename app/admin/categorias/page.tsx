@@ -15,8 +15,9 @@ export default async function CategoriesPage() {
 
   const categories = await db.category.findMany({
     orderBy: { name: "asc" },
-    include: { _count: { select: { products: true } } },
+    include: { _count: { select: { products: true } }, parent: true },
   });
+  const parents = categories.filter((c) => !c.parentId);
 
   return (
     <div>
@@ -31,9 +32,13 @@ export default async function CategoriesPage() {
               {categories.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 py-2">
                   <div>
-                    <p className="font-medium">{c.name}</p>
+                    <p className="font-medium">
+                      {c.parentId ? "↳ " : ""}
+                      {c.name}
+                    </p>
                     <p className="text-xs text-slate-500">
                       /loja?categoria={c.slug} · {c._count.products} produto(s)
+                      {c.parent ? ` · subcategoria de ${c.parent.name}` : ""}
                     </p>
                   </div>
                   <form action={toggleCategory} className="ml-auto">
@@ -68,6 +73,17 @@ export default async function CategoriesPage() {
           <label className="block text-sm font-medium">
             Nome
             <input name="name" required className={inputCls} placeholder="Ex.: Eletrônicos" />
+          </label>
+          <label className="mt-3 block text-sm font-medium">
+            Categoria pai (vazio = categoria principal)
+            <select name="parentId" className={inputCls} defaultValue="">
+              <option value="">Nenhuma (principal)</option>
+              {parents.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </label>
           <button
             type="submit"

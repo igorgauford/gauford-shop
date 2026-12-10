@@ -1,5 +1,10 @@
 import { saveProduct } from "@/lib/catalog/actions";
-import type { Category, MarketplaceProduct, Supplier } from "@prisma/client";
+import type {
+  Category,
+  MarketplaceProduct,
+  ProductImage,
+  Supplier,
+} from "@prisma/client";
 
 const inputCls =
   "mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm";
@@ -9,14 +14,23 @@ function reais(cents: number | null | undefined): string {
   return (cents / 100).toFixed(2).replace(".", ",");
 }
 
+function specsToText(specs: unknown): string {
+  if (!specs || typeof specs !== "object") return "";
+  return Object.entries(specs as Record<string, string>)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join("\n");
+}
+
 export default function ProductForm({
   product,
   suppliers,
   categories,
+  images,
 }: {
   product?: MarketplaceProduct | null;
   suppliers: Supplier[];
   categories: Category[];
+  images?: ProductImage[];
 }) {
   const p = product;
   return (
@@ -81,8 +95,32 @@ export default function ProductForm({
         <textarea name="description" rows={3} defaultValue={p?.description || ""} className={inputCls} />
       </label>
       <label className="block text-sm font-medium sm:col-span-2">
-        URL da imagem
+        URL da imagem principal
         <input name="imageUrl" type="url" defaultValue={p?.imageUrl || ""} className={inputCls} placeholder="https://…" />
+      </label>
+      <label className="block text-sm font-medium">
+        Marca
+        <input name="brand" defaultValue={p?.brand || ""} className={inputCls} placeholder="Ex.: Samsung" />
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
+        Galeria de imagens (uma URL por linha, na ordem de exibição)
+        <textarea
+          name="gallery"
+          rows={3}
+          defaultValue={(images || []).map((i) => i.url).join("\n")}
+          className={inputCls}
+          placeholder="https://…"
+        />
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
+        Especificações (uma por linha, no formato “Chave: Valor”)
+        <textarea
+          name="specs"
+          rows={4}
+          defaultValue={specsToText(p?.specs)}
+          className={inputCls}
+          placeholder={"Ex.:\nVoltagem: 110V\nGarantia: 12 meses"}
+        />
       </label>
       <label className="block text-sm font-medium">
         Custo no fornecedor (R$) *

@@ -47,7 +47,8 @@ export async function createCategory(formData: FormData) {
   requireArea("CATEGORIAS");
   const name = String(formData.get("name") || "").trim();
   if (!name) throw new Error("Informe o nome da categoria");
-  await db.category.create({ data: { name, slug: slugify(name) } });
+  const parentId = parseIntOrNull(formData.get("parentId"));
+  await db.category.create({ data: { name, slug: slugify(name), parentId } });
   revalidatePath("/admin/categorias");
   revalidatePath("/loja");
 }
@@ -79,6 +80,22 @@ export async function saveProduct(formData: FormData) {
     formData.get("status") || "DRAFT",
   ) as MarketplaceProductStatus;
 
+  // Especificações: uma por linha, no formato "Chave: Valor".
+  const specs: Record<string, string> = {};
+  for (const line of String(formData.get("specs") || "").split("\n")) {
+    const idx = line.indexOf(":");
+    if (idx > 0) {
+      const k = line.slice(0, idx).trim();
+      const v = line.slice(idx + 1).trim();
+      if (k && v) specs[k] = v;
+    }
+  }
+  // Galeria: uma URL por linha, na ordem em que devem aparecer.
+  const gallery = String(formData.get("gallery") || "")
+    .split("\n")
+    .map((u) => u.trim())
+    .filter((u) => u.length > 0);
+
   const data = {
     supplierId,
     supplierProductId: String(formData.get("supplierProductId") || "").trim() || null,
@@ -86,6 +103,8 @@ export async function saveProduct(formData: FormData) {
     title,
     description: String(formData.get("description") || "").trim() || null,
     imageUrl: String(formData.get("imageUrl") || "").trim() || null,
+    brand: String(formData.get("brand") || "").trim() || null,
+    specs: Object.keys(specs).length > 0 ? specs : undefined,
     categoryId: parseIntOrNull(formData.get("categoryId")),
     featured: formData.get("featured") === "on",
     costCents,
@@ -98,9 +117,19 @@ export async function saveProduct(formData: FormData) {
     lastCheckedAt: new Date(),
   };
 
+  const saveGallery = async (productId: number) => {
+    await db.productImage.deleteMany({ where: { productId } });
+    if (gallery.length > 0) {
+      await db.productImage.createMany({
+        data: gallery.map((url, i) => ({ productId, url, sortOrder: i })),
+      });
+    }
+  };
+
   if (id) {
     const before = await db.marketplaceProduct.findUnique({ where: { id } });
     const updated = await db.marketplaceProduct.update({ where: { id }, data });
+    await saveGallery(id);
     if (
       before &&
       (before.salePriceCents !== updated.salePriceCents ||
@@ -121,6 +150,7 @@ export async function saveProduct(formData: FormData) {
       String(formData.get("sku") || "").trim() ||
       `MKT-${Date.now().toString(36).toUpperCase()}`;
     const created = await db.marketplaceProduct.create({ data: { ...data, sku } });
+    await saveGallery(created.id);
     await db.priceHistory.create({
       data: {
         productId: created.id,
