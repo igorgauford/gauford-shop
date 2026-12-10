@@ -11,7 +11,7 @@ import { formatPhonePartial } from "@/lib/customers/phone";
 const inputCls =
   "mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900";
 
-export default function AuthForms() {
+export default function AuthForms({ googleEnabled = false }: { googleEnabled?: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
@@ -109,6 +109,22 @@ export default function AuthForms() {
               Esqueceu sua senha?
             </Link>
           </p>
+          {googleEnabled && (
+            <>
+              <div className="flex items-center gap-3 py-1">
+                <span className="h-px flex-1 bg-slate-200" />
+                <span className="text-xs text-slate-400">ou</span>
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+              <a
+                href="/api/customer/auth/google/start?mode=login"
+                className="flex w-full items-center justify-center gap-2 rounded border border-slate-300 px-4 py-2 font-semibold text-slate-700"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white font-black text-[#4285F4]">G</span>
+                Entrar com Google
+              </a>
+            </>
+          )}
         </form>
       ) : (
         <form

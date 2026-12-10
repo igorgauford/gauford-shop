@@ -54,6 +54,29 @@ export default function SecuritySection({
   const [phError, setPhError] = useState("");
   const [phOk, setPhOk] = useState("");
   const [busy, setBusy] = useState(false);
+  const [linkError, setLinkError] = useState("");
+  const [linkOk, setLinkOk] = useState("");
+
+  async function unlinkGoogle(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setLinkError("");
+    setLinkOk("");
+    try {
+      const { res, data } = await postJson("/api/customer/security/unlink", {
+        currentPassword: String(f.get("currentPassword") || ""),
+        provider: "google",
+      });
+      if (!res.ok) return setLinkError(data.message || "Algo deu errado.");
+      setLinkOk("Conta Google desvinculada.");
+      router.refresh();
+    } catch {
+      setLinkError("Não foi possível conectar. Tente de novo.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function changePassword(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -147,7 +170,7 @@ export default function SecuritySection({
         <p className="font-medium text-[#0b1f3a]">Formas de entrar</p>
         <ul className="mt-1 space-y-0.5 text-slate-600">
           <li>✅ E-mail e senha</li>
-          <li>{googleLinked ? "✅" : "⏳"} Google {googleLinked ? "(vinculado)" : "(em breve)"}</li>
+          <li>{googleLinked ? "✅ Google (vinculado)" : "⏳ Google (não vinculado)"}</li>
           <li>{appleLinked ? "✅" : "⏳"} Apple {appleLinked ? "(vinculada)" : "(em breve)"}</li>
         </ul>
       </div>
@@ -166,6 +189,28 @@ export default function SecuritySection({
             Alterar senha
           </button>
         </form>
+
+        <div className="space-y-3">
+          <h3 className="font-bold text-[#0b1f3a]">Contas vinculadas</h3>
+          <Feedback error={linkError} ok={linkOk} />
+          {googleLinked ? (
+            <form onSubmit={unlinkGoogle} className="space-y-3">
+              <p className="text-sm text-slate-500">Sua conta Google está vinculada: você pode entrar com ela na tela de login.</p>
+              <label className="block text-sm font-medium">Senha atual (para desvincular)
+                <input name="currentPassword" type="password" required className={inputCls} /></label>
+              <button type="submit" disabled={busy} className="rounded border border-red-300 px-4 py-2 font-bold text-red-700 disabled:opacity-60">
+                Desvincular Google
+              </button>
+            </form>
+          ) : (
+            <div>
+              <p className="text-sm text-slate-500">Vincule sua conta Google para entrar sem digitar a senha. O vínculo nunca junta duas contas Gauford automaticamente.</p>
+              <a href="/api/customer/auth/google/start?mode=link" className="mt-2 inline-block rounded border border-slate-300 px-4 py-2 font-semibold text-slate-700">
+                Vincular minha conta Google
+              </a>
+            </div>
+          )}
+        </div>
 
         <form onSubmit={changeSecret} className="space-y-3">
           <h3 className="font-bold text-[#0b1f3a]">Pergunta secreta de recuperação</h3>

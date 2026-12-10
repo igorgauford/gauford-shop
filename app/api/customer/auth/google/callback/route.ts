@@ -1,0 +1,99 @@
+import { NextResponse } from "next/server";
+
+import {
+  createCustomerToken,
+  getValidCustomerSession,
+  setCustomerCookie,
+} from "@/lib/customer-auth";
+import { exchangeGoogleCode, isGoogleConfigured } from "@/lib/customers/google";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+function fail(origin: string, erro: string) {
+  const res = NextResponse.redirect(new URL(`/minha-conta?erro=${erro}`, origin));
+  res.cookies.delete("gauford_oauth");
+  return res;
+}
+
+/**
+ * Retorno do Google. Regras:
+ * - Identidade Google já vinculada → entra na conta vinculada.
+ * - Logado (modo link) → vincula a ESTA conta; se a identidade já
+ *   for de outra conta, recusa.
+ * - Sem vínculo e sem sessão → NUNCA funde por e-mail: se já existe
+ *   conta com o e-mail, manda entrar com a senha e vincular por
+ *   dentro; se não existe, manda criar a conta (o Google sozinho
+ *   não cria conta Gauford — falta CPF, nascimento, celular e
+ *   pergunta secreta).
+ */
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const origin = url.origin;
+  if (!isGoogleConfigured()) return fail(origin, "google-off");
+
+  const code = url.searchParams.get("code") || "";
+  const state = url.searchParams.get("state") || "";
+  const cookie = request.headers.get("cookie") || "";
+  const oauthCookie = cookie
+    .split(";")
+    .map((c) => c.trim())
+    .find((c) => c.startsWith("gauford_oauth="))
+    ?.slice("gauford_oauth=".length);
+  const [savedState, mode] = (oauthCookie || "").split(":");
+  if (!code || !state || !savedState || state !== savedState) {
+    return fail(origin, "google-state");
+  }
+
+  const profile = await exchangeGoogleCode(origin, code);
+  if (!profile || !profile.emailVerified) {
+    return fail(origin, "google-falhou");
+  }
+
+  const identity = await db.socialIdentity.findUnique({
+    where: {
+      provider_providerUserId: { provider: "google", providerUserId: profile.sub },
+    },
+    include: { customer: true },
+  });
+
+  const session = await getValidCustomerSession();
+
+  if (session && mode === "link") {
+    if (identity && identity.customerId !== session.customerId) {
+      return fail(origin, "google-outra-conta");
+    }
+    if (!identity) {
+      await db.socialIdentity.create({
+        data: {
+          customerId: session.customerId,
+          provider: "google",
+          providerUserId: profile.sub,
+          email: profile.email,
+        },
+      });
+    }
+    const res = NextResponse.redirect(new URL("/minha-conta?ok=google-vinculado", origin));
+    res.cookies.delete("gauford_oauth");
+    return res;
+  }
+
+  if (identity) {
+    setCustomerCookie(
+      createCustomerToken(
+        identity.customer.id,
+        identity.customer.email,
+        identity.customer.sessionVersion,
+      ),
+    );
+    const res = NextResponse.redirect(new URL("/minha-conta", origin));
+    res.cookies.delete("gauford_oauth");
+    return res;
+  }
+
+  const existing = await db.customer.findUnique({
+    where: { email: profile.email },
+    select: { id: true },
+  });
+  return fail(origin, existing ? "google-ja-existe" : "google-sem-conta");
+}
