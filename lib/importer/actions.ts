@@ -15,7 +15,21 @@ import { can } from "@/lib/permissions";
  * margem são conferidos por uma pessoa.
  */
 function titleFromUrl(sourceUrl: string): string {
-  const title = titleFromUrl(sourceUrl);
+  let title = "Produto importado — completar cadastro";
+  try {
+    const url = new URL(sourceUrl);
+    const segments = url.pathname.split("/").filter(Boolean);
+    const last = segments[segments.length - 1] || "";
+    const cleaned = decodeURIComponent(last)
+      .replace(/\.[a-z0-9]+$/i, "")
+      .replace(/[-_]+/g, " ")
+      .trim();
+    if (cleaned.length >= 4) {
+      title = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+    }
+  } catch {
+    // Mantém o título genérico.
+  }
   return title;
 }
 
