@@ -15,16 +15,16 @@ export interface MenuItem {
 
 export const MENU_ITEMS: MenuItem[] = [
   { key: "inicio", title: "Início", img: "/kakele/menu2/inicio.png", href: "/" },
-  { key: "loja", title: "Todos os produtos", img: "/kakele/menu2/loja.png", href: "/loja" },
+  { key: "loja", title: "Shop", img: "/kakele/menu2/loja.png", href: "/loja" },
   { key: "categorias", title: "Categorias", img: "/kakele/menu2/categorias.png", href: "/loja" },
   { key: "ofertas", title: "Ofertas", img: "/kakele/menu2/ofertas.png", href: "/loja?ofertas=1" },
-  { key: "vendidos", title: "Mais vendidos", img: "/kakele/menu2/vendidos.png", href: "/loja?vendidos=1" },
+  { key: "vendidos", title: "Hot", img: "/kakele/menu2/vendidos.png", href: "/loja?vendidos=1" },
   { key: "novidades", title: "Novidades", img: "/kakele/menu2/novidades.png", href: "/loja?novidades=1" },
   { key: "tesouros", title: "Tesouros", img: "/kakele/menu2/tesouros.png", href: "/loja?destaques=1" },
   { key: "games", title: "Games", img: "/kakele/menu2/games.png", href: "/loja?categoria=games" },
   { key: "conta", title: "Minha conta", img: "/kakele/menu2/conta.png", href: "/minha-conta" },
   { key: "pedidos", title: "Meus pedidos", img: "/kakele/menu2/pedidos.png", href: "/meus-pedidos" },
-  { key: "suporte", title: "Atendimento", img: "/kakele/menu2/suporte.png", href: "/suporte" },
+  { key: "suporte", title: "Suporte", img: "/kakele/menu2/suporte.png", href: "/suporte" },
 ];
 
 export default function PublicMenu({ active }: { active?: string }) {

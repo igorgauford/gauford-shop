@@ -112,7 +112,7 @@ export default async function LojaPage({
             : searchParams.ofertas
               ? "Ofertas"
               : searchParams.vendidos
-                ? "Mais vendidos"
+                ? "Hot"
                 : searchParams.novidades
                   ? "Novidades"
                   : selected
