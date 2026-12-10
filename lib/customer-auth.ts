@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
+
+import { db } from "@/lib/db";
 import { cookies } from "next/headers";
 
 export const CUSTOMER_COOKIE = "gauford_customer";
@@ -99,3 +101,22 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   REFUNDED: "Reembolsado",
   NEEDS_REVIEW: "Em análise",
 };
+
+/**
+ * Sessão conferida no banco: se a senha foi trocada depois que o
+ * token foi emitido (sessionVersion diferente), a sessão antiga não
+ * vale mais. Usar nas áreas sensíveis da conta (conta, pedidos,
+ * favoritos, checkout).
+ */
+export async function getValidCustomerSession(): Promise<CustomerSession | null> {
+  const session = getCustomerSession();
+  if (!session) return null;
+  const customer = await db.customer.findUnique({
+    where: { id: session.customerId },
+    select: { sessionVersion: true },
+  });
+  if (!customer || customer.sessionVersion !== session.sessionVersion) {
+    return null;
+  }
+  return session;
+}

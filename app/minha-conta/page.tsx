@@ -3,13 +3,13 @@ import Link from "next/link";
 import AuthForms from "@/components/customer/AuthForms";
 import CompleteProfileForm from "@/components/customer/CompleteProfileForm";
 import ShopHeader from "@/components/shop/ShopHeader";
-import { getCustomerSession } from "@/lib/customer-auth";
+import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export default async function MinhaContaPage() {
-  const session = getCustomerSession();
+  const session = await getValidCustomerSession();
   const customer = session
     ? await db.customer.findUnique({ where: { id: session.customerId } })
     : null;
@@ -30,17 +30,20 @@ export default async function MinhaContaPage() {
             <p className="mt-1 text-xs text-slate-400">
               Cliente desde {customer.createdAt.toLocaleDateString("pt-BR")}
             </p>
-            {!customer.cpfHmac && (
+            {(!customer.cpfHmac || !customer.secretAnswerHash) && (
               <div className="mt-5 rounded-lg border border-amber-300 bg-amber-50 p-4">
                 <p className="font-semibold text-amber-900">
                   Complete seu cadastro
                 </p>
                 <p className="mb-3 mt-1 text-sm text-amber-800">
-                  Falta informar seu CPF e sua data de nascimento. Eles
-                  confirmam sua identidade e permitem recuperar sua conta
-                  com segurança.
+                  Falta completar seus dados de segurança (CPF, data de
+                  nascimento e pergunta secreta). Eles confirmam sua
+                  identidade e permitem recuperar sua conta.
                 </p>
-                <CompleteProfileForm />
+                <CompleteProfileForm
+                  hasCpf={!!customer.cpfHmac}
+                  hasSecret={!!customer.secretAnswerHash}
+                />
               </div>
             )}
             <div className="mt-5 flex flex-wrap gap-3">

@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 
-import { getCustomerSession } from "@/lib/customer-auth";
+import { getValidCustomerSession } from "@/lib/customer-auth";
 import { prepareIdentity } from "@/lib/customers/identity";
+import {
+  isKnownQuestion,
+  normalizeAnswer,
+} from "@/lib/customers/secret";
+import { hashSecretAnswer } from "@/lib/customers/secret-server";
 import { db } from "@/lib/db";
 
 /**
@@ -10,7 +15,7 @@ import { db } from "@/lib/db";
  * regra de unicidade do CPF.
  */
 export async function POST(request: Request) {
-  const session = getCustomerSession();
+  const session = await getValidCustomerSession();
   if (!session) {
     return NextResponse.json(
       { message: "Faça login para continuar." },
@@ -18,7 +23,7 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { cpf?: string; birthDate?: string };
+  let body: { cpf?: string; birthDate?: string; secretQuestion?: string; secretAnswer?: string };
   try {
     body = await request.json();
   } catch {
@@ -27,7 +32,7 @@ export async function POST(request: Request) {
 
   const customer = await db.customer.findUnique({
     where: { id: session.customerId },
-    select: { id: true, cpfHmac: true },
+    select: { id: true, cpfHmac: true, secretAnswerHash: true },
   });
   if (!customer) {
     return NextResponse.json(
@@ -35,27 +40,51 @@ export async function POST(request: Request) {
       { status: 404 },
     );
   }
-  if (customer.cpfHmac) {
+  if (customer.cpfHmac && customer.secretAnswerHash) {
     return NextResponse.json(
       { message: "Seu cadastro já está completo." },
       { status: 409 },
     );
   }
 
-  const identity = await prepareIdentity(
-    { cpf: String(body.cpf || ""), birthDate: String(body.birthDate || "") },
-    customer.id,
-  );
-  if (!identity.ok) {
-    return NextResponse.json(
-      { message: identity.message },
-      { status: identity.status },
+  const data: {
+    cpfEnc?: string;
+    cpfHmac?: string;
+    birthDate?: Date;
+    secretQuestion?: string;
+    secretAnswerHash?: string;
+  } = {};
+
+  if (!customer.cpfHmac) {
+    const identity = await prepareIdentity(
+      { cpf: String(body.cpf || ""), birthDate: String(body.birthDate || "") },
+      customer.id,
     );
+    if (!identity.ok) {
+      return NextResponse.json(
+        { message: identity.message },
+        { status: identity.status },
+      );
+    }
+    Object.assign(data, identity.data);
   }
 
-  await db.customer.update({
-    where: { id: customer.id },
-    data: identity.data,
-  });
+  if (!customer.secretAnswerHash) {
+    const secretQuestion = String(body.secretQuestion || "");
+    const secretAnswer = String(body.secretAnswer || "");
+    if (!isKnownQuestion(secretQuestion) || normalizeAnswer(secretAnswer).length < 3) {
+      return NextResponse.json(
+        {
+          message:
+            "Escolha uma pergunta secreta e informe a resposta (ela serve para recuperar sua senha).",
+        },
+        { status: 400 },
+      );
+    }
+    data.secretQuestion = secretQuestion;
+    data.secretAnswerHash = hashSecretAnswer(secretAnswer);
+  }
+
+  await db.customer.update({ where: { id: customer.id }, data });
   return NextResponse.json({ ok: true });
 }

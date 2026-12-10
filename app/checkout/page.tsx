@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import ShopHeader from "@/components/shop/ShopHeader";
 import { createMarketplaceOrder } from "@/lib/checkout/actions";
 import { readCart } from "@/lib/cart";
-import { getCustomerSession } from "@/lib/customer-auth";
+import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { pagbankEnv } from "@/lib/payment/pagbank";
 
@@ -80,7 +80,7 @@ export default async function CheckoutPage({
     if (lines.length === 0) redirect("/carrinho");
   }
 
-  const session = getCustomerSession();
+  const session = await getValidCustomerSession();
   const customer = session
     ? await db.customer.findUnique({ where: { id: session.customerId } })
     : null;

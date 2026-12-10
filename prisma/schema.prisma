@@ -346,6 +346,10 @@ model Customer {
   passwordChangedAt DateTime?
   // Trocar a senha incrementa a versão e invalida as sessões antigas.
   sessionVersion Int     @default(0)
+  // Recuperação de senha no site (Etapa 2): pergunta secreta cuja
+  // resposta é guardada como hash (nunca em texto puro).
+  secretQuestion   String?
+  secretAnswerHash String?
   createdAt    DateTime @default(now())
   favorites    Favorite[]
   reviews      Review[]
@@ -468,4 +472,13 @@ model AutomationRun {
   summary    String?
   counts     Json?
   error      String?
+}
+
+// Tentativas de recuperação de senha (limite por CPF e por IP).
+model RecoveryAttempt {
+  id        Int      @id @default(autoincrement())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
 }

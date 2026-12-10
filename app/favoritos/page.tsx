@@ -4,14 +4,14 @@ import { redirect } from "next/navigation";
 import ShopHeader from "@/components/shop/ShopHeader";
 import ProductMiniCard from "@/components/shop/ProductMiniCard";
 import SiteFooter from "@/components/shop/SiteFooter";
-import { getCustomerSession } from "@/lib/customer-auth";
+import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { toggleFavorite } from "@/lib/shop/actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function FavoritesPage() {
-  const session = getCustomerSession();
+  const session = await getValidCustomerSession();
   if (!session) redirect("/minha-conta");
 
   const favorites = await db.favorite.findMany({

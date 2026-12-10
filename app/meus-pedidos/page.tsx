@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import ShopHeader from "@/components/shop/ShopHeader";
-import { getCustomerSession, ORDER_STATUS_LABEL } from "@/lib/customer-auth";
+import { getValidCustomerSession, ORDER_STATUS_LABEL } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ function brl(cents: number): string {
 }
 
 export default async function MeusPedidosPage() {
-  const session = getCustomerSession();
+  const session = await getValidCustomerSession();
   if (!session) redirect("/minha-conta");
 
   const orders = await db.order.findMany({

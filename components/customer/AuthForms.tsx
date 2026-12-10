@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import SecretQuestionFields from "@/components/customer/SecretQuestionFields";
 import { formatCpfPartial, isValidCpf } from "@/lib/customers/cpf";
 
 const inputCls =
@@ -101,6 +102,11 @@ export default function AuthForms() {
           >
             {busy ? "Entrando…" : "Entrar"}
           </button>
+          <p className="text-center text-sm">
+            <Link href="/recuperar-senha" className="font-medium text-[#0b1f3a] underline">
+              Esqueceu sua senha?
+            </Link>
+          </p>
         </form>
       ) : (
         <form
@@ -127,6 +133,8 @@ export default function AuthForms() {
               confirmPassword,
               acceptedTerms: f.get("acceptedTerms") === "on",
               acceptedPrivacy: f.get("acceptedPrivacy") === "on",
+              secretQuestion: String(f.get("secretQuestion") || ""),
+              secretAnswer: String(f.get("secretAnswer") || ""),
             });
           }}
           className="space-y-3"
@@ -184,6 +192,7 @@ export default function AuthForms() {
               className={inputCls}
             />
           </label>
+          <SecretQuestionFields />
           <label className="flex items-start gap-2 text-sm">
             <input name="acceptedTerms" type="checkbox" required className="mt-0.5 h-4 w-4" />
             <span>

@@ -3,12 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import SecretQuestionFields from "@/components/customer/SecretQuestionFields";
 import { formatCpfPartial, isValidCpf } from "@/lib/customers/cpf";
 
 const inputCls =
   "mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900";
 
-export default function CompleteProfileForm() {
+export default function CompleteProfileForm({
+  hasCpf,
+  hasSecret,
+}: {
+  hasCpf: boolean;
+  hasSecret: boolean;
+}) {
   const router = useRouter();
   const [cpf, setCpf] = useState("");
   const [error, setError] = useState("");
@@ -17,7 +24,7 @@ export default function CompleteProfileForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    if (!isValidCpf(cpf)) {
+    if (!hasCpf && !isValidCpf(cpf)) {
       setError("CPF inválido. Confira os números e tente de novo.");
       return;
     }
@@ -28,8 +35,10 @@ export default function CompleteProfileForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          cpf,
+          cpf: hasCpf ? "" : cpf,
           birthDate: String(f.get("birthDate") || ""),
+          secretQuestion: String(f.get("secretQuestion") || ""),
+          secretAnswer: String(f.get("secretAnswer") || ""),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -50,21 +59,26 @@ export default function CompleteProfileForm() {
       {error && (
         <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
-      <label className="block text-sm font-medium">
-        CPF
-        <input
-          required
-          inputMode="numeric"
-          placeholder="000.000.000-00"
-          value={cpf}
-          onChange={(e) => setCpf(formatCpfPartial(e.target.value))}
-          className={inputCls}
-        />
-      </label>
-      <label className="block text-sm font-medium">
-        Data de nascimento
-        <input name="birthDate" type="date" required className={inputCls} />
-      </label>
+      {!hasCpf && (
+        <>
+          <label className="block text-sm font-medium">
+            CPF
+            <input
+              required
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              value={cpf}
+              onChange={(e) => setCpf(formatCpfPartial(e.target.value))}
+              className={inputCls}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Data de nascimento
+            <input name="birthDate" type="date" required className={inputCls} />
+          </label>
+        </>
+      )}
+      {!hasSecret && <SecretQuestionFields />}
       <button
         type="submit"
         disabled={busy}

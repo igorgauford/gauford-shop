@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { hashPassword } from "@/lib/auth";
 import { createCustomerToken, setCustomerCookie } from "@/lib/customer-auth";
 import { prepareIdentity } from "@/lib/customers/identity";
+import {
+  isKnownQuestion,
+  normalizeAnswer,
+} from "@/lib/customers/secret";
+import { hashSecretAnswer } from "@/lib/customers/secret-server";
 import { db } from "@/lib/db";
 
 export async function POST(request: Request) {
@@ -16,6 +21,8 @@ export async function POST(request: Request) {
     birthDate?: string;
     acceptedTerms?: boolean;
     acceptedPrivacy?: boolean;
+    secretQuestion?: string;
+    secretAnswer?: string;
   };
   try {
     body = await request.json();
@@ -68,6 +75,18 @@ export async function POST(request: Request) {
     );
   }
 
+  const secretQuestion = String(body.secretQuestion || "");
+  const secretAnswer = String(body.secretAnswer || "");
+  if (!isKnownQuestion(secretQuestion) || normalizeAnswer(secretAnswer).length < 3) {
+    return NextResponse.json(
+      {
+        message:
+          "Escolha uma pergunta secreta e informe a resposta (ela serve para recuperar sua senha).",
+      },
+      { status: 400 },
+    );
+  }
+
   const identity = await prepareIdentity({
     cpf: String(body.cpf || ""),
     birthDate: String(body.birthDate || ""),
@@ -86,6 +105,8 @@ export async function POST(request: Request) {
       phone,
       passwordHash: hashPassword(password),
       passwordChangedAt: new Date(),
+      secretQuestion,
+      secretAnswerHash: hashSecretAnswer(secretAnswer),
       ...identity.data,
     },
   });
