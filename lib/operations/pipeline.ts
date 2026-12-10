@@ -321,8 +321,13 @@ export async function getOrderPipeline(): Promise<PipelineSummary> {
     ),
   );
 
-  // Alertas primeiro; depois os parados; depois os mais antigos na etapa.
+  // Alertas primeiro; depois os parados; depois os mais antigos na
+  // etapa. Pedidos concluídos (entregue + lucro realizado) vão por
+  // último, para nunca taparem quem ainda está em processamento.
   results.sort((a, b) => {
+    const doneA = a.stageIndex >= 9 ? 1 : 0;
+    const doneB = b.stageIndex >= 9 ? 1 : 0;
+    if (doneA !== doneB) return doneA - doneB;
     if (a.hasAlert !== b.hasAlert) return a.hasAlert ? -1 : 1;
     if (a.stuck !== b.stuck) return a.stuck ? -1 : 1;
     return b.hoursInStage - a.hoursInStage;
