@@ -29,6 +29,12 @@ export default function SiteFooter() {
           ))}
         </nav>
       </div>
+      <div className="border-t border-white/10">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-slate-500">
+          © {new Date().getFullYear()} Gauford Gaming Shop. Todos os direitos
+          reservados.
+        </p>
+      </div>
     </footer>
   );
 }

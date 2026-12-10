@@ -64,7 +64,6 @@ export default async function Home() {
     ...newest.map((p) => p.id),
   ];
   const recommended = await getRecommended(shownIds, 8);
-  const hasProducts = shownIds.length > 0;
 
   return (
     <div>
@@ -163,17 +162,6 @@ export default async function Home() {
             </p>
           </div>
         </div>
-
-        {!hasProducts && (
-          <p className="mx-auto mt-10 max-w-6xl rounded-xl bg-white/5 px-6 py-5 text-slate-300 mx-4 xl:mx-auto">
-            O catálogo está sendo montado — novos produtos chegando. Enquanto
-            isso, conheça a página de{" "}
-            <Link href="/coins" className="text-amber-400 underline">
-              Kakele Coins
-            </Link>
-            .
-          </p>
-        )}
 
         <ProductSection title="⭐ Tesouros em destaque" href="/loja?destaques=1" products={featured} />
         <ProductSection title="🏷️ Ofertas" href="/loja?ofertas=1" products={offers} />
