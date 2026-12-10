@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { sendTelegram } from "@/lib/notify";
+import { buildSupplierPurchaseMessage } from "@/lib/orders/fulfillment-message";
 import { getPagbankOrder } from "@/lib/payment/pagbank";
 
 function brl(cents: number): string {
@@ -106,9 +107,62 @@ export async function syncOrderPayment(orderId: number): Promise<string> {
       });
     }
 
-    await sendTelegram(
-      `🛒 Nova venda no marketplace Gauford!\nPedido: ${order.code}\nCliente: ${order.customerName}\nValor: ${brl(payment.grossCents)}\nPagamento: Pix (PagBank) confirmado ✅\nPróximo passo: comprar no fornecedor pelo painel.`,
-    );
+    // Aviso completo no Telegram: a compra no fornecedor pronta para o
+    // lojista finalizar em um toque (itens, links, endereço e custo).
+    try {
+      const full = await db.order.findUnique({
+        where: { id: order.id },
+        include: {
+          items: {
+            include: {
+              product: {
+                select: {
+                  title: true,
+                  sourceUrl: true,
+                  supplier: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+      if (full) {
+        const base =
+          process.env.NEXT_PUBLIC_WEBSITE_URL ||
+          "https://gauford-shop.onrender.com";
+        await sendTelegram(
+          buildSupplierPurchaseMessage(
+            {
+              code: full.code,
+              customerName: full.customerName,
+              customerPhone: full.customerPhone,
+              addressStreet: full.addressStreet,
+              addressNumber: full.addressNumber,
+              addressExtra: full.addressExtra,
+              addressDistrict: full.addressDistrict,
+              addressCity: full.addressCity,
+              addressState: full.addressState,
+              addressZip: full.addressZip,
+              items: full.items.map((it) => ({
+                qty: it.quantity,
+                title: it.product?.title ?? it.title,
+                sourceUrl: it.product?.sourceUrl ?? null,
+                supplierName: it.product?.supplier?.name ?? null,
+              })),
+            },
+            payment.grossCents,
+            supplierCost,
+            `${base.replace(/\/$/, "")}/admin/pedidos`,
+          ),
+        );
+      } else {
+        throw new Error("pedido nao recarregado");
+      }
+    } catch {
+      await sendTelegram(
+        `🛒 Nova venda no marketplace Gauford!\nPedido: ${order.code}\nCliente: ${order.customerName}\nValor: ${brl(payment.grossCents)}\nPagamento: Pix (PagBank) confirmado ✅\nPróximo passo: comprar no fornecedor pelo painel.`,
+      );
+    }
     return "pagamento confirmado";
   }
 
