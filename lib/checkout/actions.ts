@@ -132,9 +132,10 @@ export async function createMarketplaceOrder(formData: FormData) {
     });
   }
 
-  const token = process.env.PAGSEGURO_CALLBACK_QUERY_TOKEN;
+  const token = (process.env.PAGSEGURO_CALLBACK_QUERY_TOKEN || "").trim();
   const notificationUrl =
-    `${siteBase()}api/payment/marketplace` + (token ? `?auth=${token}` : "");
+    `${siteBase()}api/payment/marketplace` +
+    (token ? `?auth=${encodeURIComponent(token)}` : "");
 
   try {
     const remote = await createPagbankPixOrder({

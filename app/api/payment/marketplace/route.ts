@@ -12,7 +12,7 @@ import { syncOrderPayment } from "@/lib/payment/sync";
  * syncOrderPayment antes de qualquer mudança de estado.
  */
 export async function POST(request: Request) {
-  const expectedToken = process.env.PAGSEGURO_CALLBACK_QUERY_TOKEN;
+  const expectedToken = (process.env.PAGSEGURO_CALLBACK_QUERY_TOKEN || "").trim();
   if (expectedToken) {
     const url = new URL(request.url);
     if (url.searchParams.get("auth") !== expectedToken) {
