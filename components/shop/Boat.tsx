@@ -11,6 +11,13 @@ export default function BoatContainer() {
       transition={{ duration: 0.5 }}
       className="absolute mt-56 flex flex-col items-center md:mt-32"
     >
+      {/* Palco da cena: em telas grandes (lg+) a cena inteira — navio e
+          diálogo, posicionados em offsets fixos para o palco de 35rem —
+          é ampliada uniformemente a partir do topo central, para o navio
+          ocupar uma faixa proporcional da tela no PC sem descolar o
+          diálogo do convés. A arte original tem 1347px de largura, então
+          mesmo a maior escala (2.05x → ~1148px) segue nítida. */}
+      <div className="relative flex origin-top flex-col items-center lg:scale-[1.45] xl:scale-[1.75] 2xl:scale-[2.05]">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -30,7 +37,7 @@ export default function BoatContainer() {
         </NPCDialog>
       </motion.div>
       <motion.img
-        className="z-1 max-w-[25rem] md:w-[35rem] md:max-w-[40rem] 2xl:max-w-[40rem]"
+        className="z-1 max-w-[25rem] [image-rendering:pixelated] md:w-[35rem] md:max-w-[40rem] 2xl:max-w-[40rem]"
         src="/kakele/boat.png"
         width={400}
         height={400}
@@ -41,6 +48,7 @@ export default function BoatContainer() {
         transition={{ duration: 0.5, ease: "easeOut" }}
         whileHover={{ scale: 1.05 }}
       />
+      </div>
     </motion.div>
   );
 }
