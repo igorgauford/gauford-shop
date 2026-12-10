@@ -15,7 +15,7 @@ export default function GenericProductsContainer({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 50 }}
       transition={{ delay: 0.5, duration: 0.5 }}
-      className="mt-auto flex w-full flex-row flex-wrap items-start justify-center gap-x-1 gap-y-3 px-1 pb-10 sm:gap-x-3 sm:pb-3"
+      className="mt-auto flex w-full flex-row flex-wrap items-start justify-center gap-x-1 gap-y-3 px-1 pb-28 sm:gap-x-3 sm:pb-3"
     >
       {products &&
         products.map((product, index) =>
