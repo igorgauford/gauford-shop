@@ -177,7 +177,7 @@ export async function createMarketplaceOrder(formData: FormData) {
           level: "ERROR",
           message: `Falha ao gerar o Pix do pedido ${code} (${pagbankEnv()}): ${
             error instanceof Error ? error.message : "erro desconhecido"
-          }`,
+          } | url: ${notificationUrl.replace(token, "***")} | tokenLen: ${token.length}`,
         },
       })
       .catch(() => undefined);
