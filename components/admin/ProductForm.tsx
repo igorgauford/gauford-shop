@@ -103,7 +103,7 @@ export default function ProductForm({
           <option value="ACTIVE">Ativo (na vitrine)</option>
           <option value="PAUSED">Pausado</option>
           <option value="OUT_OF_STOCK">Sem estoque</option>
-          <option value="INACTIVE">Inativo</option>
+          <option value="ARCHIVED">Arquivado</option>
         </select>
       </label>
       <label className="block text-sm font-medium">

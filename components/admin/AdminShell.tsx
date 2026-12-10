@@ -35,7 +35,7 @@ const GROUPS: NavGroup[] = [
     title: "Marketplace",
     items: [
       { href: "/admin/fornecedores", label: "Fornecedores", area: "FORNECEDORES", ready: true },
-      { href: "/admin/importar", label: "Importar produtos", area: "IMPORTAR" },
+      { href: "/admin/importar", label: "Importar produtos", area: "IMPORTAR", ready: true },
       { href: "/admin/sincronizacao", label: "Sincronização", area: "SINCRONIZACAO" },
       { href: "/admin/entregas", label: "Entregas e rastreamento", area: "ENTREGAS" },
     ],
@@ -46,7 +46,7 @@ const GROUPS: NavGroup[] = [
       { href: "/admin/financeiro", label: "Financeiro", area: "FINANCEIRO" },
       { href: "/admin/relatorios", label: "Lucros e relatórios", area: "FINANCEIRO" },
       { href: "/admin/pagamentos", label: "Pagamentos", area: "FINANCEIRO" },
-      { href: "/admin/precificacao", label: "Precificação", area: "PRECIFICACAO" },
+      { href: "/admin/precificacao", label: "Precificação", area: "PRECIFICACAO", ready: true },
     ],
   },
   {

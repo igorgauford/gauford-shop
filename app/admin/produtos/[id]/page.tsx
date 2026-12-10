@@ -10,8 +10,10 @@ export const dynamic = "force-dynamic";
 
 export default async function EditProductPage({
   params,
+  searchParams,
 }: {
   params: { id: string };
+  searchParams: { aviso?: string };
 }) {
   const session = getAdminSession();
   if (!session || !can(session.role, "PRODUTOS")) return <AccessDenied />;
@@ -32,6 +34,18 @@ export default async function EditProductPage({
   return (
     <div>
       <h1 className="mb-4 text-2xl font-bold text-[#0b1f3a]">Editar produto</h1>
+      {searchParams.aviso === "importado" && (
+        <p className="mb-4 rounded bg-amber-50 px-4 py-2 text-sm text-amber-800">
+          Produto importado por link como rascunho. Complete título, custo,
+          frete e preço de venda e mude a situação para Ativo para publicar.
+        </p>
+      )}
+      {searchParams.aviso === "duplicado" && (
+        <p className="mb-4 rounded bg-amber-50 px-4 py-2 text-sm text-amber-800">
+          Este link já estava cadastrado — você foi trazido ao produto
+          existente.
+        </p>
+      )}
       <ProductForm product={product} suppliers={suppliers} categories={categories} />
 
       <div className="mt-6 rounded-xl bg-white p-5 shadow">

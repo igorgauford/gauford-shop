@@ -20,7 +20,7 @@ const STATUS_LABEL: Record<string, string> = {
   ACTIVE: "Ativo",
   PAUSED: "Pausado",
   OUT_OF_STOCK: "Sem estoque",
-  INACTIVE: "Inativo",
+  ARCHIVED: "Arquivado",
 };
 
 export default async function ProductsPage({
