@@ -1,6 +1,5 @@
 "use client";
 
-import TransitionLink from "@/components/animations/Link";
 import KakeleCoinsContainer from "@/components/shop/coins/KakeleCoinsContainer";
 import InteriorBackground from "@/components/ui/background/Interior";
 import { Inter } from "next/font/google";
@@ -13,7 +12,7 @@ export default function Home() {
     <div className={`${inter.className}`}>
       <InteriorBackground>
         <div className="absolute inset-0 z-10 flex w-screen flex-col items-center justify-center">
-          <TransitionLink
+          <a
             href="/"
             className="absolute top-0 z-10 flex w-52 items-center justify-center"
           >
@@ -25,8 +24,8 @@ export default function Home() {
               quality={100}
               alt="Gauford"
             />
-          </TransitionLink>
-          <TransitionLink
+          </a>
+          <a
             href="/"
             className="absolute left-4 top-4 z-50 flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border-2 border-amber-500/70 bg-black/60 text-amber-400 shadow-lg backdrop-blur-sm transition hover:scale-105 hover:bg-black/80"
           >
@@ -45,7 +44,7 @@ export default function Home() {
               <path d="M5 9.5V21h14V9.5" />
               <path d="M9 21v-6h6v6" />
             </svg>
-          </TransitionLink>
+          </a>
           <KakeleCoinsContainer />
         </div>
       </InteriorBackground>
