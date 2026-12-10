@@ -28,7 +28,7 @@ export default function ProductCard({ item, index }: ComponentProps) {
         <Card
           shadow="sm"
           key={index}
-          className="h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
+          className="h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-16 lg:w-16"
         >
           <CardBody className="flex items-center overflow-hidden bg-none p-0">
             <Image unoptimized
@@ -65,7 +65,7 @@ export function ProductCardDisabled({ item, index }: ComponentProps) {
       <Card
         shadow="sm"
         key={index}
-        className="h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
+        className="h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-16 lg:w-16"
       >
         <CardBody className="flex items-center overflow-hidden bg-none p-0">
           <Image unoptimized
