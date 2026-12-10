@@ -72,15 +72,12 @@ export function ProductCardDisabled({ item, index }: ComponentProps) {
       >
         <CardBody className="flex items-center overflow-hidden bg-none p-0">
           <Image
-            className="z-10 h-full w-full object-contain grayscale"
+            className="z-10 h-full w-full object-contain"
             src={item.img}
             width={64}
             height={64}
             alt={item.title}
           />
-          <div className="absolute left-2 top-2 z-10 rotate-[-10deg] rounded-xl bg-red-500 px-1 text-[8px] font-bold sm:text-[10px] lg:text-xs">
-            Em Breve
-          </div>
         </CardBody>
       </Card>
     </motion.div>
