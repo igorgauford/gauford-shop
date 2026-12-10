@@ -85,6 +85,32 @@ export default async function ReportsPage({
       bump(byCategory, i.product?.categoryRef?.name || "Sem categoria");
     }
   }
+  const byMethod = new Map<string, Agg>();
+  const METHOD_LABEL: Record<string, string> = {
+    PIX: "Pix",
+    CREDIT_CARD: "Cartão de crédito",
+    DEBIT_CARD: "Cartão de débito",
+    BOLETO: "Boleto",
+    CRYPTO: "Cripto",
+  };
+  for (const o of paidOrders) {
+    const method = o.payments[0]?.method || "—";
+    const cost = o.items.reduce(
+      (x, i) => x + (i.unitCostCents + i.unitShippingCents) * i.quantity,
+      0,
+    );
+    const cur = byMethod.get(method) || {
+      name: METHOD_LABEL[method] || method,
+      qty: 0,
+      revenue: 0,
+      cost: 0,
+    };
+    cur.qty += 1;
+    cur.revenue += o.totalCents;
+    cur.cost += cost;
+    byMethod.set(method, cur);
+  }
+
   const table = (title: string, rows: Agg[]) => (
     <div className="rounded-xl bg-white p-5 shadow">
       <h2 className="mb-3 font-semibold text-[#0b1f3a]">{title}</h2>
@@ -174,6 +200,7 @@ export default async function ReportsPage({
         {table("Por produto", Array.from(byProduct.values()))}
         {table("Por fornecedor", Array.from(bySupplier.values()))}
         {table("Por categoria", Array.from(byCategory.values()))}
+        {table("Por forma de pagamento", Array.from(byMethod.values()))}
         <div className="rounded-xl bg-white p-5 shadow">
           <h2 className="mb-3 font-semibold text-[#0b1f3a]">Por pedido</h2>
           {paidOrders.length === 0 ? (

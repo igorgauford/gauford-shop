@@ -24,11 +24,16 @@ export default async function FinancePage({
   const session = getAdminSession();
   if (!session || !can(session.role, "FINANCEIRO")) return <AccessDenied />;
 
-  const [entries, pendingPayments] = await Promise.all([
+  const [entries, pendingPayments, paidOrders] = await Promise.all([
     db.ledgerEntry.findMany({ orderBy: { createdAt: "desc" }, take: 200 }),
     db.payment.findMany({
       where: { status: "PENDING" },
       select: { grossCents: true },
+    }),
+    db.order.findMany({
+      where: { status: "PAID" },
+      orderBy: { createdAt: "asc" },
+      include: { items: true },
     }),
   ]);
 
@@ -93,6 +98,49 @@ export default async function FinancePage({
             <p className="mt-1 text-sm text-slate-500">{c.label}</p>
           </div>
         ))}
+      </div>
+
+      <div className="mt-6 rounded-xl bg-white p-5 shadow">
+        <h2 className="mb-1 font-semibold text-[#0b1f3a]">
+          Capital de giro — pedidos pagos aguardando compra no fornecedor
+        </h2>
+        <p className="mb-3 text-sm text-slate-500">
+          É o dinheiro que precisa estar reservado para comprar e enviar os
+          pedidos já pagos. Disponível após cumprir esses pedidos:{" "}
+          <strong
+            className={available - committed < 0 ? "text-red-600" : "text-green-700"}
+          >
+            {brl(available - committed)}
+          </strong>
+          {available - committed < 0 &&
+            " — atenção: o disponível não cobre os custos comprometidos."}
+        </p>
+        {paidOrders.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            Nenhum pedido pago aguardando compra no fornecedor. ✅
+          </p>
+        ) : (
+          <ul className="divide-y text-sm">
+            {paidOrders.map((o) => {
+              const cost = o.items.reduce(
+                (a, i) => a + (i.unitCostCents + i.unitShippingCents) * i.quantity,
+                0,
+              );
+              return (
+                <li key={o.id} className="flex items-center gap-3 py-2">
+                  <div>
+                    <p className="font-medium">{o.code}</p>
+                    <p className="text-xs text-slate-500">
+                      {o.customerName} · venda {brl(o.totalCents)} ·{" "}
+                      {o.createdAt.toLocaleDateString("pt-BR")}
+                    </p>
+                  </div>
+                  <p className="ml-auto font-semibold">{brl(cost)}</p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
