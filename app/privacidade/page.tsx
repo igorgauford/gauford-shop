@@ -12,10 +12,25 @@ export default function PrivacidadePage() {
       </p>
       <h2>Dados que coletamos</h2>
       <ul>
-        <li>Cadastro: nome, e-mail, telefone e senha (guardada criptografada).</li>
         <li>
-          Compra: CPF e endereço de entrega, necessários para emitir o
-          pagamento e entregar o pedido.
+          Cadastro: nome, e-mail, celular, CPF, data de nascimento e senha.
+          O CPF fica guardado <strong>criptografado</strong> e a senha, com
+          hash — nunca em texto puro.
+        </li>
+        <li>
+          Segurança da conta: a resposta da sua pergunta secreta (guardada
+          com hash, como a senha) e os registros de tentativas de
+          recuperação, usados para evitar abuso.
+        </li>
+        <li>
+          Login com Google (opcional): se você vincular sua conta Google,
+          guardamos o identificador da conta e o e-mail dela, apenas para
+          reconhecer você no acesso. Nunca juntamos contas automaticamente
+          pelo e-mail.
+        </li>
+        <li>
+          Compra: endereço de entrega e dados do pedido, necessários para
+          processar o pagamento e entregar.
         </li>
         <li>Atendimento: mensagens que você envia nos chamados de suporte.</li>
         <li>
@@ -25,6 +40,7 @@ export default function PrivacidadePage() {
       </ul>
       <h2>Para que usamos</h2>
       <ul>
+        <li>Criar e proteger sua conta, e permitir recuperar o acesso.</li>
         <li>Processar pagamentos e entregar pedidos.</li>
         <li>Enviar atualizações do pedido e responder ao atendimento.</li>
         <li>Prevenir fraude e cumprir obrigações legais e fiscais.</li>
@@ -36,13 +52,29 @@ export default function PrivacidadePage() {
       <ul>
         <li>
           PagBank: processa o pagamento (recebe os dados necessários à
-          cobrança).
+          cobrança). Os dados do cartão vão direto ao PagBank — não passam
+          nem ficam guardados na loja.
         </li>
         <li>
-          Fornecedor e transportadora do produto: recebem nome e endereço para
-          preparar e entregar o seu pedido.
+          Fornecedor e transportadora do produto: recebem nome, endereço e
+          telefone para preparar e entregar o seu pedido.
+        </li>
+        <li>
+          Google: apenas se você usar o login com Google, para confirmar sua
+          identidade.
+        </li>
+        <li>
+          Twilio: apenas se você pedir um código de recuperação por SMS, para
+          enviar o código ao seu celular cadastrado.
         </li>
       </ul>
+      <h2>Por quanto tempo guardamos</h2>
+      <p>
+        Os dados de cadastro ficam enquanto sua conta existir. Os dados de
+        pedidos são mantidos pelo prazo exigido pela legislação fiscal e de
+        defesa do consumidor. Você pode pedir a exclusão da conta e dos dados
+        a qualquer momento, respeitados os prazos legais de guarda.
+      </p>
       <h2>Seus direitos</h2>
       <p>
         Você pode pedir a confirmação, o acesso, a correção e a exclusão dos
@@ -51,12 +83,13 @@ export default function PrivacidadePage() {
         igorgauford@gmail.com. Respondemos dentro dos prazos da LGPD.
       </p>
       <h2>Segurança</h2>
-      <p>
-        Senhas são armazenadas com hash, as credenciais dos fornecedores são
-        criptografadas, e os dados financeiros da loja (custos, margens e
-        lucros) ficam restritos ao painel administrativo e nunca aparecem nas
-        páginas públicas.
-      </p>
+      <ul>
+        <li>CPF criptografado (AES-256) com impressão digital separada, que permite evitar cadastros duplicados sem expor o número.</li>
+        <li>Senhas e respostas secretas com hash forte (scrypt).</li>
+        <li>Trocar a senha encerra as sessões abertas em outros aparelhos.</li>
+        <li>Recuperação de conta com limite de tentativas e códigos de uso único.</li>
+        <li>Credenciais de fornecedores criptografadas e dados financeiros da loja restritos ao painel administrativo.</li>
+      </ul>
     </InstitutionalPage>
   );
 }
