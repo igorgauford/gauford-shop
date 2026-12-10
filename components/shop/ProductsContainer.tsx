@@ -30,6 +30,30 @@ export default function ProductsContainer() {
       href: "/",
       disabled: true,
     },
+    {
+      title: "Loja",
+      img: "/kakele/loja.png",
+      href: "/",
+      disabled: true,
+    },
+    {
+      title: "Minha conta",
+      img: "/kakele/conta.png",
+      href: "/",
+      disabled: true,
+    },
+    {
+      title: "Suporte",
+      img: "/kakele/suporte.png",
+      href: "/",
+      disabled: true,
+    },
+    {
+      title: "Eventos",
+      img: "/kakele/eventos.png",
+      href: "/",
+      disabled: true,
+    },
   ];
 
   return (
