@@ -22,16 +22,13 @@ export default function ProductCard({ item, index }: ComponentProps) {
       initial="initial"
       variants={zoomVariants}
       transition={{ duration: 0.3 }}
-      className="flex shrink-0 flex-col"
+      className="flex w-1/6 flex-col items-center px-0.5"
     >
-      <p className="botton-0 relative whitespace-nowrap text-center text-[10px] font-bold sm:text-xs lg:text-sm">
-        {item.title}
-      </p>
       <TransitionLink href={item.href}>
         <Card
           shadow="sm"
           key={index}
-          className="mb-4 h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
+          className="h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
         >
           <CardBody className="flex items-center overflow-hidden bg-none p-0">
             <Image
@@ -44,6 +41,9 @@ export default function ProductCard({ item, index }: ComponentProps) {
           </CardBody>
         </Card>
       </TransitionLink>
+      <p className="mt-1 text-center text-[10px] font-bold leading-tight sm:text-xs lg:text-sm">
+        {item.title}
+      </p>
     </motion.div>
   );
 }
@@ -60,15 +60,12 @@ export function ProductCardDisabled({ item, index }: ComponentProps) {
       initial="initial"
       variants={zoomVariants}
       transition={{ duration: 0.3 }}
-      className="flex shrink-0 flex-col"
+      className="flex w-1/6 flex-col items-center px-0.5"
     >
-      <p className="botton-0 relative whitespace-nowrap text-center text-[10px] font-bold sm:text-xs lg:text-sm">
-        {item.title}
-      </p>
       <Card
         shadow="sm"
         key={index}
-        className="mb-4 h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
+        className="h-12 w-12 transform bg-transparent shadow-none transition duration-500 hover:scale-110 sm:h-16 sm:w-16 md:h-16 md:w-16 lg:h-20 lg:w-20"
       >
         <CardBody className="flex items-center overflow-hidden bg-none p-0">
           <Image
@@ -80,6 +77,9 @@ export function ProductCardDisabled({ item, index }: ComponentProps) {
           />
         </CardBody>
       </Card>
+      <p className="mt-1 text-center text-[10px] font-bold leading-tight sm:text-xs lg:text-sm">
+        {item.title}
+      </p>
     </motion.div>
   );
 }

@@ -17,7 +17,7 @@ export default function BoatContainer() {
           ocupar uma faixa proporcional da tela no PC sem descolar o
           diálogo do convés. A arte original tem 1347px de largura, então
           mesmo a maior escala (2.05x → ~1148px) segue nítida. */}
-      <div className="relative flex origin-top flex-col items-center lg:scale-[1.15] xl:scale-[1.35] 2xl:scale-[1.55]">
+      <div className="relative flex origin-top flex-col items-center lg:scale-[1.0] xl:scale-[1.15] 2xl:scale-[1.3]">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
