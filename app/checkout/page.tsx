@@ -32,7 +32,8 @@ export default async function CheckoutPage({
   searchParams: { produto?: string; qtd?: string; erro?: string };
 }) {
   const productId = Number(searchParams.produto);
-  const qty = Math.max(1, Number(searchParams.qtd || 1));
+  if (!productId || Number.isNaN(productId)) notFound();
+  const qty = Math.max(1, Number(searchParams.qtd || 1) || 1);
   const product = await db.marketplaceProduct.findUnique({
     where: { id: productId },
   });
