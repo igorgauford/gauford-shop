@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import PublicMenu from "@/components/shop/PublicMenu";
+import CartLink from "@/components/shop/CartLink";
 
 /**
  * Cabeçalho único das páginas públicas: marca + o menu público oficial.
@@ -13,8 +14,9 @@ export default function ShopHeader({ active }: { active?: string }) {
         <Link href="/" className="text-lg font-bold tracking-wide">
           GAUFORD <span className="text-amber-400">SHOP</span>
         </Link>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-3">
           <PublicMenu active={active} />
+          <CartLink />
         </div>
       </div>
     </header>

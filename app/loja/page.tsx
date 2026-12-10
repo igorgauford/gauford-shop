@@ -6,6 +6,7 @@ import { brl } from "@/components/shop/ProductMiniCard";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { toggleFavorite } from "@/lib/shop/actions";
+import { addToCart } from "@/lib/cart/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -373,13 +374,23 @@ export default async function LojaPage({
                     )}
                   </div>
                 </Link>
-                <div className="mt-auto p-3 pt-2">
+                <div className="mt-auto flex items-center justify-between p-3 pt-2">
                   <Link
                     href={`/comparar?ids=${p.id}`}
                     className="text-xs font-semibold text-slate-500 hover:text-[#0b1f3a]"
                   >
                     ⚖️ Comparar
                   </Link>
+                  <form action={addToCart}>
+                    <input type="hidden" name="productId" value={p.id} />
+                    <input type="hidden" name="qty" value={1} />
+                    <button
+                      type="submit"
+                      className="rounded bg-[#0b1f3a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#123058]"
+                    >
+                      🛒 Carrinho
+                    </button>
+                  </form>
                 </div>
               </div>
             ))}

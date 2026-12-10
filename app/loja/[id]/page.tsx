@@ -7,6 +7,7 @@ import SiteFooter from "@/components/shop/SiteFooter";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { createReview, toggleFavorite } from "@/lib/shop/actions";
+import { addToCart } from "@/lib/cart/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -187,6 +188,19 @@ export default async function ProductPage({
                   className="rounded bg-amber-500 px-6 py-2.5 font-bold text-[#0b1f3a] hover:bg-amber-400"
                 >
                   Comprar
+                </button>
+              </form>
+            )}
+
+            {!outOfStock && (
+              <form action={addToCart} className="mt-3">
+                <input type="hidden" name="productId" value={product.id} />
+                <input type="hidden" name="qty" value={1} />
+                <button
+                  type="submit"
+                  className="rounded bg-[#0b1f3a] px-6 py-2.5 font-bold text-white hover:bg-[#123058]"
+                >
+                  🛒 Adicionar ao carrinho
                 </button>
               </form>
             )}

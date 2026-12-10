@@ -3,10 +3,15 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
+import { readCart, writeCart } from "@/lib/cart";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
-import { createPagbankPixOrder, pagbankEnv } from "@/lib/payment/pagbank";
-import { restoreStockAndCoupon } from "@/lib/payment/sync";
+import {
+  createPagbankCardOrder,
+  createPagbankPixOrder,
+  pagbankEnv,
+} from "@/lib/payment/pagbank";
+import { restoreStockAndCoupon, syncOrderPayment } from "@/lib/payment/sync";
 
 function orderCode(): string {
   const stamp = Date.now().toString(36).toUpperCase();
@@ -19,9 +24,14 @@ function siteBase(): string {
   return raw.endsWith("/") ? raw : `${raw}/`;
 }
 
+type ProductRow = NonNullable<
+  Awaited<ReturnType<typeof db.marketplaceProduct.findUnique>>
+>;
+type Line = { product: ProductRow; qty: number };
+
 export async function createMarketplaceOrder(formData: FormData) {
-  const productId = Number(formData.get("produto"));
-  const qty = Math.max(1, Number(formData.get("qtd") || 1));
+  const singleId = Number(formData.get("produto") || 0);
+  const singleQty = Math.max(1, Number(formData.get("qtd") || 1));
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const phone = String(formData.get("phone") || "").trim() || null;
@@ -34,23 +44,89 @@ export async function createMarketplaceOrder(formData: FormData) {
   const city = String(formData.get("city") || "").trim();
   const state = String(formData.get("state") || "").trim().toUpperCase();
   const couponCode = String(formData.get("coupon") || "").trim().toUpperCase();
+  const payMethod =
+    formData.get("payMethod") === "CREDIT_CARD" ? "CREDIT_CARD" : "PIX";
 
-  const back = `/checkout?produto=${productId}&qtd=${qty}`;
+  const back = singleId
+    ? `/checkout?produto=${singleId}&qtd=${singleQty}`
+    : "/checkout";
   if (!name || !email.includes("@") || taxId.length !== 11 || !street || !number || !city || state.length !== 2 || !zip) {
     redirect(`${back}&erro=dados`);
   }
 
-  const product = await db.marketplaceProduct.findUnique({
-    where: { id: productId },
-  });
-  if (!product || product.status !== "ACTIVE") {
-    redirect("/loja?erro=indisponivel");
-  }
-  if (product.stock != null && product.stock < qty) {
-    redirect(`${back}&erro=estoque`);
+  // Dados do cartão (validados antes de criar qualquer pedido).
+  let card: {
+    number: string;
+    expMonth: string;
+    expYear: string;
+    securityCode: string;
+    holderName: string;
+    installments: number;
+  } | null = null;
+  if (payMethod === "CREDIT_CARD") {
+    const num = String(formData.get("cardNumber") || "").replace(/\D/g, "");
+    const expMonth = String(formData.get("cardExpMonth") || "").replace(/\D/g, "");
+    const expYear = String(formData.get("cardExpYear") || "").replace(/\D/g, "");
+    const cvv = String(formData.get("cardCvv") || "").replace(/\D/g, "");
+    const holder = String(formData.get("cardHolder") || "").trim();
+    const installments = Math.min(
+      12,
+      Math.max(1, Number(formData.get("installments") || 1)),
+    );
+    const monthOk = Number(expMonth) >= 1 && Number(expMonth) <= 12;
+    const yearOk = expYear.length === 2 || expYear.length === 4;
+    if (num.length < 13 || num.length > 19 || !monthOk || !yearOk || cvv.length < 3 || cvv.length > 4 || !holder) {
+      redirect(`${back}&erro=cartao`);
+    }
+    card = {
+      number: num,
+      expMonth,
+      expYear,
+      securityCode: cvv,
+      holderName: holder,
+      installments,
+    };
   }
 
-  const subtotal = product.salePriceCents * qty;
+  // Linhas do pedido: produto único (fluxo antigo) ou carrinho.
+  let lines: Line[] = [];
+  if (singleId) {
+    const product = await db.marketplaceProduct.findUnique({
+      where: { id: singleId },
+    });
+    if (!product || product.status !== "ACTIVE") {
+      redirect("/loja?erro=indisponivel");
+    }
+    lines = [{ product: product!, qty: singleQty }];
+  } else {
+    const cart = readCart();
+    if (cart.length === 0) redirect("/loja");
+    const products = await db.marketplaceProduct.findMany({
+      where: { id: { in: cart.map((i) => i.productId) } },
+    });
+    const byId = new Map(products.map((p) => [p.id, p]));
+    for (const item of cart) {
+      const product = byId.get(item.productId);
+      if (!product || product.status !== "ACTIVE") {
+        redirect("/carrinho?erro=indisponivel");
+      }
+      lines.push({ product: product!, qty: item.qty });
+    }
+  }
+  for (const line of lines) {
+    if (line.product.stock != null && line.product.stock < line.qty) {
+      redirect(`${back}&erro=estoque`);
+    }
+  }
+
+  const subtotal = lines.reduce(
+    (acc, l) => acc + l.product.salePriceCents * l.qty,
+    0,
+  );
+  const freight = lines.reduce(
+    (acc, l) => acc + l.product.shippingCents * l.qty,
+    0,
+  );
   let discount = 0;
   let coupon = null as null | { id: number; code: string };
   if (couponCode) {
@@ -70,10 +146,11 @@ export async function createMarketplaceOrder(formData: FormData) {
       redirect(`${back}&erro=cupom`);
     }
   }
-  const total = subtotal - discount;
+  const total = subtotal - discount + freight;
 
   const session = getCustomerSession();
   const code = orderCode();
+  const first = lines[0].product;
 
   const order = await db.order.create({
     data: {
@@ -89,28 +166,28 @@ export async function createMarketplaceOrder(formData: FormData) {
       addressCity: city,
       addressState: state,
       addressZip: zip,
-      supplierId: product.supplierId,
+      supplierId: first.supplierId,
       subtotalCents: subtotal,
-      shippingCents: 0,
+      shippingCents: freight,
       discountCents: discount,
       couponCode: coupon?.code ?? null,
       totalCents: total,
       status: "PENDING_PAYMENT",
       items: {
-        create: {
-          productId: product.id,
-          title: product.title,
-          quantity: qty,
-          unitCostCents: product.costCents,
-          unitShippingCents: product.shippingCents,
-          unitPriceCents: product.salePriceCents,
-        },
+        create: lines.map((l) => ({
+          productId: l.product.id,
+          title: l.product.title,
+          quantity: l.qty,
+          unitCostCents: l.product.costCents,
+          unitShippingCents: l.product.shippingCents,
+          unitPriceCents: l.product.salePriceCents,
+        })),
       },
       payments: {
         create: {
           provider: "PAGBANK",
           referenceId: code,
-          method: "PIX",
+          method: payMethod,
           status: "PENDING",
           grossCents: total,
         },
@@ -120,11 +197,13 @@ export async function createMarketplaceOrder(formData: FormData) {
   });
 
   // Reserva de estoque e uso do cupom.
-  if (product.stock != null) {
-    await db.marketplaceProduct.update({
-      where: { id: product.id },
-      data: { stock: product.stock - qty },
-    });
+  for (const line of lines) {
+    if (line.product.stock != null) {
+      await db.marketplaceProduct.update({
+        where: { id: line.product.id },
+        data: { stock: line.product.stock - line.qty },
+      });
+    }
   }
   if (coupon) {
     await db.coupon.update({
@@ -151,45 +230,97 @@ export async function createMarketplaceOrder(formData: FormData) {
     `${base}api/payment/marketplace` +
     (token ? `?auth=${encodeURIComponent(token)}` : "");
 
+  const apiItems = [
+    ...lines.map((l) => ({
+      name: l.product.title,
+      quantity: l.qty,
+      unitAmountCents: l.product.salePriceCents,
+    })),
+    ...(freight > 0
+      ? [{ name: "Frete", quantity: 1, unitAmountCents: freight }]
+      : []),
+  ];
+
   try {
-    const remote = await createPagbankPixOrder({
-      referenceId: code,
-      customerName: name,
-      customerEmail: email,
-      customerTaxId: taxId,
-      items: [
-        { name: product.title, quantity: qty, unitAmountCents: product.salePriceCents },
-      ],
-      totalCents: total,
-      notificationUrl,
-    });
-    await db.payment.update({
-      where: { id: order.payments[0].id },
-      data: {
-        providerOrderId: remote.id,
-        pixCopyPaste: remote.qrText ?? null,
-        pixQrImageUrl: remote.qrImageUrl ?? null,
-        expiresAt: remote.qrExpiresAt ? new Date(remote.qrExpiresAt) : null,
-      },
-    });
-    await db.integrationLog.create({
-      data: {
-        supplierId: product.supplierId,
-        scope: "payment",
-        level: "INFO",
-        message: `Pedido ${code} criado; Pix gerado no PagBank (${pagbankEnv()}).`,
-      },
-    });
+    if (payMethod === "PIX") {
+      const remote = await createPagbankPixOrder({
+        referenceId: code,
+        customerName: name,
+        customerEmail: email,
+        customerTaxId: taxId,
+        items: apiItems,
+        totalCents: total,
+        notificationUrl,
+      });
+      await db.payment.update({
+        where: { id: order.payments[0].id },
+        data: {
+          providerOrderId: remote.id,
+          pixCopyPaste: remote.qrText ?? null,
+          pixQrImageUrl: remote.qrImageUrl ?? null,
+          expiresAt: remote.qrExpiresAt ? new Date(remote.qrExpiresAt) : null,
+        },
+      });
+      await db.integrationLog.create({
+        data: {
+          supplierId: first.supplierId,
+          scope: "payment",
+          level: "INFO",
+          message: `Pedido ${code} criado (${lines.length} item(ns)); Pix gerado no PagBank (${pagbankEnv()}).`,
+        },
+      });
+    } else {
+      const remote = await createPagbankCardOrder({
+        referenceId: code,
+        customerName: name,
+        customerEmail: email,
+        customerTaxId: taxId,
+        items: apiItems,
+        totalCents: total,
+        notificationUrl,
+        installments: card!.installments,
+        card: {
+          number: card!.number,
+          expMonth: card!.expMonth,
+          expYear: card!.expYear,
+          securityCode: card!.securityCode,
+          holderName: card!.holderName,
+        },
+      });
+      await db.payment.update({
+        where: { id: order.payments[0].id },
+        data: { providerOrderId: remote.id },
+      });
+      await db.integrationLog.create({
+        data: {
+          supplierId: first.supplierId,
+          scope: "payment",
+          level: "INFO",
+          message: `Pedido ${code} criado (${lines.length} item(ns)); cartão ${remote.cardBrand || ""} final ${remote.cardLastDigits || "????"} — status inicial ${remote.chargeStatus || "?"} (${pagbankEnv()}).`,
+        },
+      });
+      // Cartão confirma (ou recusa) na hora: sincroniza para baixar o
+      // estoque/cupom em caso de recusa ou lançar o financeiro se pago.
+      await syncOrderPayment(order.id).catch(() => undefined);
+      const settled = await db.order.findUnique({
+        where: { id: order.id },
+        select: { status: true },
+      });
+      if (settled?.status === "CANCELLED") {
+        // Recusado: o sync já cancelou o pedido e devolveu estoque/cupom.
+        redirect(`${back}&erro=cartao`);
+      }
+    }
   } catch (error) {
     // Registra o motivo real (visível em Sincronização) e desfaz a reserva
-    // para não deixar pedido órfão sem Pix.
+    // para não deixar pedido órfão sem pagamento.
     await db.integrationLog
       .create({
         data: {
-          supplierId: product.supplierId,
+          supplierId: first.supplierId,
           scope: "payment",
           level: "ERROR",
-          message: `Falha ao gerar o Pix do pedido ${code} (${pagbankEnv()}): ${
+          message: `Falha ao processar o pagamento do pedido ${code} via ${payMethod} (${pagbankEnv()}): ${
             error instanceof Error ? error.message : "erro desconhecido"
           } | url: ${notificationUrl.replace(token, "***")} | tokenLen: ${token.length}`,
         },
@@ -199,8 +330,9 @@ export async function createMarketplaceOrder(formData: FormData) {
     await db.payment.delete({ where: { id: order.payments[0].id } });
     await db.orderItem.deleteMany({ where: { orderId: order.id } });
     await db.order.delete({ where: { id: order.id } });
-    redirect(`${back}&erro=pagbank`);
+    redirect(`${back}&erro=${payMethod === "CREDIT_CARD" ? "cartao" : "pagbank"}`);
   }
 
+  if (!singleId) writeCart([]);
   redirect(`/checkout/sucesso?pedido=${code}`);
 }
