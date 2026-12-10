@@ -1,5 +1,9 @@
 import { db } from "@/lib/db";
-import { profitAtPrice, suggestedPrice } from "@/lib/pricing/engine";
+import {
+  effectiveMarginPercent,
+  profitAtPrice,
+  suggestedPrice,
+} from "@/lib/pricing/engine";
 import { scoreProduct, type ScoreInput } from "@/lib/scoring/score";
 
 export interface ScoringRunResult {
@@ -22,6 +26,7 @@ export async function scoreAllProducts(): Promise<ScoringRunResult> {
     where: { status: { not: "ARCHIVED" } },
     include: {
       supplier: true,
+      categoryRef: { select: { marginPercent: true } },
       images: { select: { id: true } },
       priceHistory: {
         orderBy: { createdAt: "desc" },
@@ -58,7 +63,17 @@ export async function scoreAllProducts(): Promise<ScoringRunResult> {
       p.salePriceCents > 0
         ? profitAtPrice(priceInput, p.salePriceCents, config, p.supplier)
         : null;
-    const suggested = suggestedPrice(priceInput, config, p.supplier);
+    const suggested = suggestedPrice(
+      priceInput,
+      config,
+      p.supplier,
+      effectiveMarginPercent(
+        p.marginPercent,
+        p.categoryRef?.marginPercent,
+        p.supplier?.marginPercent,
+        config,
+      ),
+    );
 
     const hist = p.priceHistory;
     const lastChange =

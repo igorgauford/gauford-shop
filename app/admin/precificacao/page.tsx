@@ -30,7 +30,7 @@ function brl(cents: number): string {
 export default async function PricingPage({
   searchParams,
 }: {
-  searchParams: { salvo?: string; recalc?: string; pausados?: string };
+  searchParams: { salvo?: string; recalc?: string; pausados?: string; limitados?: string };
 }) {
   const session = getAdminSession();
   if (!session || !can(session.role, "PRECIFICACAO")) return <AccessDenied />;
@@ -101,10 +101,15 @@ export default async function PricingPage({
               Arredondamento comercial (R$)
               <input name="roundingStep" inputMode="decimal" defaultValue={(config.roundingStepCents / 100).toFixed(2).replace(".", ",")} className={inputCls} />
             </label>
+            <label className="block text-sm font-medium">
+              Limite de variação por recálculo (%)
+              <input name="maxVariation" inputMode="decimal" defaultValue={config.maxVariationPercent != null ? pct(config.maxVariationPercent) : ""} className={inputCls} placeholder="Vazio = sem limite" />
+            </label>
           </div>
           <p className="mt-3 text-xs text-slate-400">
-            A margem e a taxa fixa de cada fornecedor (em Fornecedores) têm
-            prioridade sobre estas regras globais.
+            Prioridade da margem: a do produto, depois a da categoria, depois a
+            do fornecedor — estas regras globais valem quando nenhuma delas
+            está definida.
           </p>
           <button
             type="submit"

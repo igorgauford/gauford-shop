@@ -135,6 +135,10 @@ export default function ProductForm({
         <input name="salePrice" required inputMode="decimal" defaultValue={reais(p?.salePriceCents)} className={inputCls} placeholder="0,00" />
       </label>
       <label className="block text-sm font-medium">
+        Margem desejada do produto (%) — opcional
+        <input name="marginPercent" inputMode="decimal" defaultValue={p?.marginPercent != null ? String(p.marginPercent).replace(".", ",") : ""} className={inputCls} placeholder="Vazio = categoria/fornecedor/global" />
+      </label>
+      <label className="block text-sm font-medium">
         Situação
         <select name="status" className={inputCls} defaultValue={p?.status || "DRAFT"}>
           <option value="DRAFT">Rascunho</option>

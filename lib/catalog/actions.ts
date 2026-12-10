@@ -49,9 +49,32 @@ export async function createCategory(formData: FormData) {
   const name = String(formData.get("name") || "").trim();
   if (!name) throw new Error("Informe o nome da categoria");
   const parentId = parseIntOrNull(formData.get("parentId"));
-  await db.category.create({ data: { name, slug: slugify(name), parentId } });
+  const marginRaw = String(formData.get("marginPercent") || "").trim().replace(",", ".");
+  const marginPercent = marginRaw ? Number(marginRaw) : null;
+  await db.category.create({
+    data: {
+      name,
+      slug: slugify(name),
+      parentId,
+      marginPercent: Number.isFinite(marginPercent) ? marginPercent : null,
+    },
+  });
   revalidatePath("/admin/categorias");
   revalidatePath("/loja");
+}
+
+export async function setCategoryMargin(formData: FormData) {
+  revalidateTag("catalog");
+  requireArea("CATEGORIAS");
+  const id = Number(formData.get("id"));
+  if (!id) throw new Error("Categoria inválida");
+  const raw = String(formData.get("marginPercent") || "").trim().replace(",", ".");
+  const marginPercent = raw ? Number(raw) : null;
+  await db.category.update({
+    where: { id },
+    data: { marginPercent: Number.isFinite(marginPercent) ? marginPercent : null },
+  });
+  revalidatePath("/admin/categorias");
 }
 
 export async function toggleCategory(formData: FormData) {
@@ -110,6 +133,11 @@ export async function saveProduct(formData: FormData) {
     specs: Object.keys(specs).length > 0 ? specs : undefined,
     categoryId: parseIntOrNull(formData.get("categoryId")),
     featured: formData.get("featured") === "on",
+    marginPercent: (() => {
+      const raw = String(formData.get("marginPercent") || "").trim().replace(",", ".");
+      const n = raw ? Number(raw) : null;
+      return Number.isFinite(n) ? n : null;
+    })(),
     costCents,
     shippingCents: parseReais(formData.get("shipping")) ?? 0,
     salePriceCents,

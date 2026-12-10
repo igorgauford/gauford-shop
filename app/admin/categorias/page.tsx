@@ -1,6 +1,10 @@
 import AccessDenied from "@/components/admin/AccessDenied";
 import { getAdminSession } from "@/lib/auth";
-import { createCategory, toggleCategory } from "@/lib/catalog/actions";
+import {
+  createCategory,
+  setCategoryMargin,
+  toggleCategory,
+} from "@/lib/catalog/actions";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 
@@ -41,7 +45,21 @@ export default async function CategoriesPage() {
                       {c.parent ? ` · subcategoria de ${c.parent.name}` : ""}
                     </p>
                   </div>
-                  <form action={toggleCategory} className="ml-auto">
+                  <form action={setCategoryMargin} className="ml-auto flex items-center gap-1">
+                    <input
+                      name="marginPercent"
+                      inputMode="decimal"
+                      defaultValue={c.marginPercent != null ? String(c.marginPercent).replace(".", ",") : ""}
+                      placeholder="Margem %"
+                      title="Margem desejada da categoria (%) — vazio = fornecedor/global"
+                      className="w-24 rounded border border-slate-300 px-2 py-1 text-xs"
+                    />
+                    <input type="hidden" name="id" value={c.id} />
+                    <button type="submit" className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
+                      Salvar
+                    </button>
+                  </form>
+                  <form action={toggleCategory}>
                     <input type="hidden" name="id" value={c.id} />
                     <input
                       type="hidden"
@@ -73,6 +91,10 @@ export default async function CategoriesPage() {
           <label className="block text-sm font-medium">
             Nome
             <input name="name" required className={inputCls} placeholder="Ex.: Eletrônicos" />
+          </label>
+          <label className="mt-3 block text-sm font-medium">
+            Margem desejada (%) — opcional
+            <input name="marginPercent" inputMode="decimal" className={inputCls} placeholder="Vazio = fornecedor/global" />
           </label>
           <label className="mt-3 block text-sm font-medium">
             Categoria pai (vazio = categoria principal)

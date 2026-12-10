@@ -132,6 +132,7 @@ model MarketplaceProduct {
   stock             Int?
   estimatedDays     Int?
   lastCheckedAt     DateTime?
+  marginPercent     Float?
   score             Int?
   scoreClass        String?
   scoreUpdatedAt    DateTime?
@@ -317,6 +318,7 @@ model PricingConfig {
   gatewayFeePercent    Float    @default(0)
   gatewayFixedFeeCents Int      @default(0)
   taxPercent           Float    @default(0)
+  maxVariationPercent Float?
   updatedAt            DateTime @updatedAt
 }
 
@@ -395,6 +397,7 @@ model Category {
   name      String   @unique
   slug      String   @unique
   active    Boolean  @default(true)
+  marginPercent Float?
   parentId  Int?
   parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
   children  Category[] @relation("CategoryTree")

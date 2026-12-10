@@ -62,6 +62,7 @@ export function suggestedPrice(
   input: PriceInput,
   config: PricingConfig,
   supplier?: Pick<Supplier, "marginPercent" | "fixedFeeCents"> | null,
+  marginOverride?: number | null,
 ): PriceResult | null {
   const fixedCosts =
     input.costCents +
@@ -76,7 +77,8 @@ export function suggestedPrice(
     if (denom <= 0) return null;
     raw = (fixedCosts * (1 + config.markupPercent / 100)) / denom;
   } else {
-    const marginPct = supplier?.marginPercent ?? config.desiredMarginPercent;
+    const marginPct =
+      marginOverride ?? supplier?.marginPercent ?? config.desiredMarginPercent;
     const denom =
       1 - (marginPct + config.gatewayFeePercent + config.taxPercent) / 100;
     if (denom <= 0) return null;
@@ -105,4 +107,48 @@ export function belowMinMargin(
     profitAtPrice(input, salePriceCents, config, supplier).marginPercent <
     config.minMarginPercent
   );
+}
+
+/**
+ * Margem efetiva de um produto (Etapa D). Prioridade:
+ * produto → categoria → fornecedor → margem desejada global.
+ */
+export function effectiveMarginPercent(
+  productMargin: number | null | undefined,
+  categoryMargin: number | null | undefined,
+  supplierMargin: number | null | undefined,
+  config: Pick<PricingConfig, "desiredMarginPercent">,
+): number {
+  return productMargin ?? categoryMargin ?? supplierMargin ?? config.desiredMarginPercent;
+}
+
+/**
+ * Limite de variação de preço por recálculo (Etapa D). Se o preço
+ * sugerido variar mais que maxVariationPercent em relação ao preço
+ * atual, ele é travado no limite (respeitando a grade de
+ * arredondamento sem ultrapassar o teto). Sem limite configurado ou
+ * sem preço atual, devolve a sugestão intacta.
+ */
+export function applyVariationLimit(
+  currentCents: number,
+  suggestedCents: number,
+  maxVariationPercent: number | null | undefined,
+  stepCents: number,
+): { priceCents: number; limited: boolean } {
+  if (maxVariationPercent == null || currentCents <= 0 || suggestedCents === currentCents) {
+    return { priceCents: suggestedCents, limited: false };
+  }
+  const v = maxVariationPercent / 100;
+  const maxUp = Math.floor(currentCents * (1 + v));
+  const minDown = Math.ceil(currentCents * (1 - v));
+  const step = Math.max(1, stepCents || 1);
+  if (suggestedCents > maxUp) {
+    // Maior múltiplo da grade que não passa do teto.
+    return { priceCents: Math.floor(maxUp / step) * step, limited: true };
+  }
+  if (suggestedCents < minDown) {
+    // Menor múltiplo da grade que não fica abaixo do piso.
+    return { priceCents: Math.ceil(minDown / step) * step, limited: true };
+  }
+  return { priceCents: suggestedCents, limited: false };
 }

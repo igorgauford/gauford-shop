@@ -7,7 +7,12 @@ import { getAdminSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { getPricingConfig } from "@/lib/pricing/config";
-import { belowMinMargin, suggestedPrice } from "@/lib/pricing/engine";
+import {
+  applyVariationLimit,
+  belowMinMargin,
+  effectiveMarginPercent,
+  suggestedPrice,
+} from "@/lib/pricing/engine";
 
 function requirePricing() {
   const session = getAdminSession();
@@ -45,6 +50,9 @@ export async function savePricingConfig(formData: FormData) {
       gatewayFeePercent: parsePercent(formData.get("gatewayFeePercent")),
       gatewayFixedFeeCents: parseReais(formData.get("gatewayFixedFee")) ?? 0,
       taxPercent: parsePercent(formData.get("taxPercent")),
+      maxVariationPercent: String(formData.get("maxVariation") || "").trim()
+        ? parsePercent(formData.get("maxVariation"))
+        : null,
     },
     create: {
       id: 1,
@@ -58,6 +66,9 @@ export async function savePricingConfig(formData: FormData) {
       gatewayFeePercent: parsePercent(formData.get("gatewayFeePercent")),
       gatewayFixedFeeCents: parseReais(formData.get("gatewayFixedFee")) ?? 0,
       taxPercent: parsePercent(formData.get("taxPercent")),
+      maxVariationPercent: String(formData.get("maxVariation") || "").trim()
+        ? parsePercent(formData.get("maxVariation"))
+        : null,
     },
   });
   revalidatePath("/admin/precificacao");
@@ -74,35 +85,59 @@ export async function recalculatePrices() {
   const config = await getPricingConfig();
   const products = await db.marketplaceProduct.findMany({
     where: { status: { not: "ARCHIVED" } },
-    include: { supplier: true },
+    include: {
+      supplier: true,
+      categoryRef: { select: { marginPercent: true } },
+    },
   });
 
   let updated = 0;
   let paused = 0;
+  let limited = 0;
 
   for (const p of products) {
+    const margin = effectiveMarginPercent(
+      p.marginPercent,
+      p.categoryRef?.marginPercent,
+      p.supplier?.marginPercent,
+      config,
+    );
     const suggestion = suggestedPrice(
       { costCents: p.costCents, shippingCents: p.shippingCents },
       config,
       p.supplier,
+      margin,
     );
-    if (suggestion && suggestion.salePriceCents !== p.salePriceCents && p.costCents > 0) {
+    let appliedPrice = suggestion?.salePriceCents ?? null;
+    let wasLimited = false;
+    if (suggestion && p.costCents > 0) {
+      const lim = applyVariationLimit(
+        p.salePriceCents,
+        suggestion.salePriceCents,
+        config.maxVariationPercent,
+        config.roundingStepCents,
+      );
+      appliedPrice = lim.priceCents;
+      wasLimited = lim.limited;
+    }
+    if (appliedPrice != null && appliedPrice !== p.salePriceCents && p.costCents > 0) {
       await db.marketplaceProduct.update({
         where: { id: p.id },
-        data: { salePriceCents: suggestion.salePriceCents },
+        data: { salePriceCents: appliedPrice },
       });
       await db.priceHistory.create({
         data: {
           productId: p.id,
           costCents: p.costCents,
-          salePriceCents: suggestion.salePriceCents,
-          reason: "reprice-auto",
+          salePriceCents: appliedPrice,
+          reason: wasLimited ? "reprice-auto-limitado" : "reprice-auto",
         },
       });
       updated++;
+      if (wasLimited) limited++;
     }
 
-    const currentPrice = suggestion && p.costCents > 0 ? suggestion.salePriceCents : p.salePriceCents;
+    const currentPrice = appliedPrice != null && p.costCents > 0 ? appliedPrice : p.salePriceCents;
     if (
       p.status === "ACTIVE" &&
       belowMinMargin(
@@ -131,5 +166,5 @@ export async function recalculatePrices() {
   revalidatePath("/admin/precificacao");
   revalidatePath("/admin/produtos");
   revalidatePath("/loja");
-  redirect(`/admin/precificacao?recalc=${updated}&pausados=${paused}`);
+  redirect(`/admin/precificacao?recalc=${updated}&pausados=${paused}&limitados=${limited}`);
 }
