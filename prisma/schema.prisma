@@ -264,3 +264,20 @@ model AdminAccessLog {
   success   Boolean
   createdAt DateTime @default(now())
 }
+
+enum AdminRole {
+  ADMINISTRADOR
+  GERENTE
+  ATENDIMENTO
+  OPERADOR
+}
+
+model AdminUser {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(OPERADOR)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}

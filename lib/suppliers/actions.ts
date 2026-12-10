@@ -5,11 +5,13 @@ import { redirect } from "next/navigation";
 
 import { getAdminSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { can } from "@/lib/permissions";
 import { encryptText } from "@/lib/suppliers/crypto";
 import type { IntegrationMode, SupplierKind } from "@prisma/client";
 
 function requireAdmin() {
-  if (!getAdminSession()) {
+  const session = getAdminSession();
+  if (!session || !can(session.role, "FORNECEDORES")) {
     throw new Error("Não autorizado");
   }
 }
