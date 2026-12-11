@@ -33,10 +33,20 @@ export default function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} Gauford Gaming Shop. Todos os direitos
-          reservados.
-        </p>
+        <div className="mx-auto max-w-6xl px-4 py-4 text-center text-xs leading-relaxed text-slate-500">
+          <p>
+            S L CASTILHO MERCEARIA LTDA · CNPJ 10.701.709/0001-78
+            <br />
+            Av. Tiradentes, nº 401 – Jardim Primavera, Camaragibe/PE – CEP
+            54.753-460
+            <br />
+            Atendimento: suporte@gauford.com.br
+          </p>
+          <p className="mt-2">
+            © {new Date().getFullYear()} Gauford Gaming Shop. Todos os direitos
+            reservados.
+          </p>
+        </div>
       </div>
     </footer>
   );
