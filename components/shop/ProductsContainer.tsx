@@ -31,8 +31,8 @@ export default function ProductsContainer() {
           <Image unoptimized
             className="pointer-events-none drop-shadow-xl"
             src="/logo-nova.png"
-            width={887}
-            height={613}
+            width={1000}
+            height={707}
             quality={100}
             alt="Gauford"
           />
