@@ -377,25 +377,25 @@ export default async function LojaPage({
                     )}
                   </div>
                 </Link>
-                <div className="mt-auto flex items-center justify-between p-3 pt-2">
+                <div className="mt-auto flex items-stretch gap-2 p-3 pt-2">
                   <Link
                     href={`/comparar?ids=${p.id}`}
-                    className="text-xs font-semibold text-slate-500 hover:text-[#0b1f3a]"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-200 hover:text-[#0b1f3a]"
                   >
-                    ⚖️ Comparar
+                    <span className="text-base">⚖️</span> Comparar
                   </Link>
-                  <form action={addToCart}>
+                  <form action={addToCart} className="flex-1">
                     <input type="hidden" name="productId" value={p.id} />
                     <input type="hidden" name="qty" value={1} />
                     <button
                       type="submit"
-                      className="flex items-center gap-1.5 rounded-lg bg-[#0b1f3a] px-3 py-2 text-xs font-bold text-white shadow transition hover:bg-[#123058]"
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0b1f3a] px-3 py-2.5 text-sm font-bold text-white shadow transition hover:bg-[#123058] hover:ring-2 hover:ring-amber-400/70"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src="/kakele/menu2/carrinho.png"
                         alt=""
-                        className="h-5 w-5 [image-rendering:pixelated]"
+                        className="h-6 w-6 [image-rendering:pixelated]"
                       />
                       Carrinho
                     </button>
