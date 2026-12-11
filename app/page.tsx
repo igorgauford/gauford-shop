@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import SceneHome from "@/components/pages/home/SceneHome";
 import HeroCarousel from "@/components/shop/HeroCarousel";
+import ProductCarousel from "@/components/shop/ProductCarousel";
 import ProductMiniCard, { brl } from "@/components/shop/ProductMiniCard";
 import SiteFooter from "@/components/shop/SiteFooter";
 import {
@@ -149,6 +150,32 @@ export default async function Home() {
   ];
   const recommended = await getRecommended(shownIds, 8);
 
+  // Vitrine giratória: ofertas primeiro, depois novidades e destaques,
+  // sem repetir produto. Sem produtos ativos, a vitrine não aparece.
+  const offerIds = new Set(offers.map((p) => p.id));
+  const newestIds = new Set(newest.map((p) => p.id));
+  const carouselItems = [
+    ...offers.map((p) => ({
+      product: p,
+      badge: "Oferta",
+      badgeClass: "bg-red-500 text-white",
+    })),
+    ...newest
+      .filter((p) => !offerIds.has(p.id))
+      .map((p) => ({
+        product: p,
+        badge: "Novo",
+        badgeClass: "bg-emerald-500 text-white",
+      })),
+    ...featured
+      .filter((p) => !offerIds.has(p.id) && !newestIds.has(p.id))
+      .map((p) => ({
+        product: p,
+        badge: "Destaque",
+        badgeClass: "bg-amber-500 text-[#0b1f3a]",
+      })),
+  ].slice(0, 12);
+
   return (
     <div>
       <SceneHome />
@@ -170,15 +197,19 @@ export default async function Home() {
           </form>
         </div>
 
-        <HeroCarousel
-          banners={heroBanners.map((b) => ({
-            id: b.id,
-            title: b.title,
-            subtitle: b.subtitle,
-            imageUrl: b.imageUrl,
-            linkUrl: b.linkUrl,
-          }))}
-        />
+        {heroBanners.length > 0 && (
+          <HeroCarousel
+            banners={heroBanners.map((b) => ({
+              id: b.id,
+              title: b.title,
+              subtitle: b.subtitle,
+              imageUrl: b.imageUrl,
+              linkUrl: b.linkUrl,
+            }))}
+          />
+        )}
+
+        <ProductCarousel items={carouselItems} />
 
         <ProductSection
           title="⭐ Tesouros em destaque"
