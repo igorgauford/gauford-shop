@@ -125,6 +125,7 @@ model MarketplaceProduct {
   specs             Json?
   externalProof     Json?
   variants          Json?
+  variantName       String?
   colors            Json?
   categoryId        Int?
   categoryRef       Category?                @relation(fields: [categoryId], references: [id])

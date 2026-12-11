@@ -124,6 +124,15 @@ export default function ProductForm({
         />
       </label>
       <label className="block text-sm font-medium sm:col-span-2">
+        Nome da variação (o que o cliente escolhe: Tamanho, Voltagem, Tipo…)
+        <input
+          name="variantName"
+          defaultValue={p?.variantName || ""}
+          className={inputCls}
+          placeholder="Ex.: Tamanho — vazio = Tamanho"
+        />
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
         Tamanhos (separados por vírgula)
         <input
           name="variants"

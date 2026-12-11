@@ -201,7 +201,9 @@ export default async function ProductPage({
                 <input type="hidden" name="qty" value={1} />
                 {sizes.length > 0 && (
                   <fieldset className="mb-3">
-                    <legend className="text-sm font-medium">Tamanho</legend>
+                    <legend className="text-sm font-medium">
+                      {product.variantName || "Tamanho"}
+                    </legend>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {sizes.map((size, idx) => (
                         <label key={size} className="cursor-pointer">

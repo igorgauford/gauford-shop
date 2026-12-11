@@ -172,6 +172,7 @@ export async function saveProduct(formData: FormData) {
     videoUrl: String(formData.get("videoUrl") || "").trim() || null,
     brand: String(formData.get("brand") || "").trim() || null,
     variants: variants.length > 0 ? variants : Prisma.DbNull,
+    variantName: String(formData.get("variantName") || "").trim() || null,
     colors: colors.length > 0 ? colors : Prisma.DbNull,
     specs: Object.keys(specs).length > 0 ? specs : undefined,
     categoryId: parseIntOrNull(formData.get("categoryId")),
