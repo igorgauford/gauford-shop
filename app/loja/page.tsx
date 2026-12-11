@@ -367,7 +367,7 @@ export default async function LojaPage({
                     </p>
                     {p.estimatedDays != null && (
                       <p className="text-xs text-slate-500">
-                        Entrega estimada: {p.estimatedDays} dia(s)
+                        Entrega estimada: {p.estimatedDays} dias úteis
                       </p>
                     )}
                     {p.stock != null && p.stock <= 3 && p.stock > 0 && (

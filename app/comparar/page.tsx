@@ -136,7 +136,7 @@ export default async function ComparePage({
                 {row("Marca", (p) => p.brand || "—")}
                 {row("Prazo de entrega", (p) =>
                   p.estimatedDays != null
-                    ? `${p.estimatedDays} dia(s)`
+                    ? `${p.estimatedDays} dias úteis`
                     : "—",
                 )}
                 {row("Estoque", (p) =>

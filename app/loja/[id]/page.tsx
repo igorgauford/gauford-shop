@@ -152,7 +152,7 @@ export default async function ProductPage({
             </p>
             {product.estimatedDays != null && (
               <p className="mt-1 text-sm text-slate-500">
-                Entrega estimada: {product.estimatedDays} dia(s) após a
+                Entrega estimada: {product.estimatedDays} dias úteis após a
                 confirmação do pagamento
               </p>
             )}
