@@ -3,6 +3,10 @@ import { notFound, redirect } from "next/navigation";
 
 import ShopHeader from "@/components/shop/ShopHeader";
 import { createMarketplaceOrder } from "@/lib/checkout/actions";
+import {
+  PIX_DISCOUNT_PERCENT,
+  pixDiscountCents,
+} from "@/lib/checkout/pix-discount";
 import { readCart } from "@/lib/cart";
 import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
@@ -149,6 +153,8 @@ export default async function CheckoutPage({
 
   const subtotal = lines.reduce((a, l) => a + l.unitPrice * l.qty, 0);
   const freight = lines.reduce((a, l) => a + l.unitShipping * l.qty, 0);
+  const pixDiscount = pixDiscountCents(subtotal);
+  const pixTotal = subtotal - pixDiscount + freight;
   const sandbox = pagbankEnv() !== "production";
   const first = lines[0];
 
@@ -234,7 +240,7 @@ export default async function CheckoutPage({
               <div className="mt-3 space-y-3">
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <input type="radio" name="payMethod" value="PIX" defaultChecked className="h-4 w-4" />
-                  Pix (confirmação automática)
+                  Pix (confirmação automática) — {PIX_DISCOUNT_PERCENT}% de desconto
                 </label>
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <input type="radio" name="payMethod" value="CREDIT_CARD" className="h-4 w-4" />
@@ -307,10 +313,23 @@ export default async function CheckoutPage({
                 <span className="text-slate-500">Desconto (cupom)</span>
                 <span>calculado ao confirmar</span>
               </div>
+              <div className="flex justify-between text-green-700">
+                <span>Desconto no Pix ({PIX_DISCOUNT_PERCENT}%)</span>
+                <span>−{brl(pixDiscount)}</span>
+              </div>
               <div className="flex justify-between border-t pt-2 text-base font-bold">
-                <span>Total</span>
+                <span>Total no cartão</span>
                 <span>{brl(subtotal + freight)}</span>
               </div>
+              <div className="flex justify-between text-base font-bold text-green-700">
+                <span>Total no Pix</span>
+                <span>{brl(pixTotal)}</span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Pagando com Pix, o desconto de {PIX_DISCOUNT_PERCENT}% sai
+                sobre o valor dos produtos. Com cupom, ele é calculado sobre
+                o valor já com o cupom aplicado.
+              </p>
             </div>
             <button
               type="submit"

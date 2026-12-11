@@ -12,6 +12,7 @@ import {
   createPagbankPixOrder,
   pagbankEnv,
 } from "@/lib/payment/pagbank";
+import { pixDiscountCents } from "@/lib/checkout/pix-discount";
 import { restoreStockAndCoupon, syncOrderPayment } from "@/lib/payment/sync";
 
 function orderCode(): string {
@@ -173,7 +174,10 @@ export async function createMarketplaceOrder(formData: FormData) {
       redirect(`${back}&erro=cupom`);
     }
   }
-  const total = subtotal - discount + freight;
+  // Desconto do Pix (5% sobre os produtos, depois do cupom; frete fora).
+  const pixDiscount =
+    payMethod === "PIX" ? pixDiscountCents(subtotal - discount) : 0;
+  const total = subtotal - discount - pixDiscount + freight;
 
   const code = orderCode();
   const first = lines[0].product;
@@ -195,7 +199,7 @@ export async function createMarketplaceOrder(formData: FormData) {
       supplierId: first.supplierId,
       subtotalCents: subtotal,
       shippingCents: freight,
-      discountCents: discount,
+      discountCents: discount + pixDiscount,
       couponCode: coupon?.code ?? null,
       totalCents: total,
       status: "PENDING_PAYMENT",
@@ -292,7 +296,7 @@ export async function createMarketplaceOrder(formData: FormData) {
           supplierId: first.supplierId,
           scope: "payment",
           level: "INFO",
-          message: `Pedido ${code} criado (${lines.length} item(ns)); Pix gerado no PagBank (${pagbankEnv()}).`,
+          message: `Pedido ${code} criado (${lines.length} item(ns)); Pix gerado no PagBank (${pagbankEnv()})${pixDiscount > 0 ? ` com 5% de desconto no Pix (-R$ ${(pixDiscount / 100).toFixed(2).replace(".", ",")})` : ""}.`,
         },
       });
     } else {

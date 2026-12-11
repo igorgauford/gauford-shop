@@ -4,6 +4,10 @@ import ShopHeader from "@/components/shop/ShopHeader";
 import SiteFooter from "@/components/shop/SiteFooter";
 import { brl } from "@/components/shop/ProductMiniCard";
 import { readCart } from "@/lib/cart";
+import {
+  PIX_DISCOUNT_PERCENT,
+  pixDiscountCents,
+} from "@/lib/checkout/pix-discount";
 import { removeCartItem, updateCartQty } from "@/lib/cart/actions";
 import { db } from "@/lib/db";
 
@@ -159,6 +163,10 @@ export default async function CartPage() {
                   <span>Total</span>
                   <span>{brl(total)}</span>
                 </div>
+                <div className="flex justify-between text-base font-bold text-green-700">
+                  <span>Total no Pix (−{PIX_DISCOUNT_PERCENT}%)</span>
+                  <span>{brl(total - pixDiscountCents(subtotal))}</span>
+                </div>
               </div>
               <Link
                 href="/checkout"
@@ -167,8 +175,8 @@ export default async function CartPage() {
                 Finalizar compra
               </Link>
               <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                Pagamento via PagBank: Pix ou cartão de crédito. O frete é o
-                custo de envio do fornecedor, por unidade.
+                Pagamento via PagBank: Pix (com {PIX_DISCOUNT_PERCENT}% de
+                desconto) ou cartão de crédito.
               </p>
             </aside>
           </div>

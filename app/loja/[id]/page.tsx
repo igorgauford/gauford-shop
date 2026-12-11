@@ -8,6 +8,10 @@ import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { createReview, toggleFavorite } from "@/lib/shop/actions";
 import { addToCart } from "@/lib/cart/actions";
+import {
+  PIX_DISCOUNT_PERCENT,
+  pixPriceCents,
+} from "@/lib/checkout/pix-discount";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +145,10 @@ export default async function ProductPage({
             )}
             <p className="mt-3 text-3xl font-bold text-[#0b1f3a]">
               {brl(product.salePriceCents)}
+            </p>
+            <p className="mt-1 text-lg font-semibold text-green-700">
+              {brl(pixPriceCents(product.salePriceCents))} no Pix (
+              {PIX_DISCOUNT_PERCENT}% de desconto)
             </p>
             {product.estimatedDays != null && (
               <p className="mt-1 text-sm text-slate-500">

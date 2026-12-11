@@ -106,8 +106,8 @@ const BENEFITS = [
   },
   {
     icon: "🚚",
-    title: "Frete embutido",
-    text: "O custo de entrega já está no preço do produto: nada de frete surpresa no checkout.",
+    title: "Frete grátis",
+    text: "Você não paga frete: o custo de entrega já está incluído no preço do produto, sem surpresa no checkout.",
   },
   {
     icon: "📦",

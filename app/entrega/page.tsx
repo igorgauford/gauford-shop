@@ -21,8 +21,8 @@ export default function EntregaPage() {
       </p>
       <h2>Frete</h2>
       <p>
-        Hoje o custo de entrega já está embutido no preço do produto: você não
-        paga frete separado no checkout.
+        Frete grátis! O custo de entrega já está incluído no preço do produto:
+        você não paga nada de frete no checkout.
       </p>
       <h2>Rastreamento</h2>
       <p>

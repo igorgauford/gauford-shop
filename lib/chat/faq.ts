@@ -57,7 +57,7 @@ export const FAQ: FaqEntry[] = [
       "formas de pagamento",
     ],
     answer:
-      "Na loja, o pagamento é por Pix ou cartão de crédito pelo PagBank. No cartão, dá pra parcelar em até 12x — as parcelas aparecem no checkout antes de você confirmar.",
+      "Na loja, o pagamento é por Pix ou cartão de crédito pelo PagBank. Pagando com Pix, você ganha 5% de desconto sobre o valor dos produtos. No cartão, dá pra parcelar em até 12x — as parcelas aparecem no checkout antes de você confirmar.",
     actions: [{ label: "Ver a loja", href: "/loja" }],
   },
   {
@@ -81,7 +81,7 @@ export const FAQ: FaqEntry[] = [
     chip: "Frete",
     keywords: ["frete", "custo de entrega", "valor do frete", "envio"],
     answer:
-      "Hoje o custo de entrega já está embutido no preço do produto: você não paga frete separado no checkout.",
+      "Frete grátis! O custo de entrega já está incluído no preço do produto: você não paga nada de frete no checkout.",
   },
   {
     id: "rastreio",
