@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const COOKIE = "gauford_admin";
+const OLD_HOST = "gauford-shop.onrender.com";
+const NEW_ORIGIN = "https://gauford.com.br";
 
 function b64url(buf: ArrayBuffer): string {
   let s = "";
@@ -41,6 +43,27 @@ async function tokenValid(
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // Endereço antigo (*.onrender.com) → domínio oficial, 301 preservando o
+  // caminho. Rotas /api/ NÃO são redirecionadas: webhooks do PagBank, a
+  // rotina de sincronização e os retornos de login dependem delas.
+  const host = req.headers.get("host") || "";
+  if (host === OLD_HOST && !pathname.startsWith("/api/")) {
+    const url = new URL(req.url);
+    url.protocol = "https:";
+    url.host = "gauford.com.br";
+    url.port = "";
+    return NextResponse.redirect(url, 301);
+  }
+
+  // Guarda do painel administrativo (comportamento original).
+  const isAdminPath =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname.startsWith("/api/admin");
+  if (!isAdminPath) {
+    return NextResponse.next();
+  }
   if (pathname === "/admin/login" || pathname === "/api/admin/login") {
     return NextResponse.next();
   }
@@ -58,5 +81,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };
