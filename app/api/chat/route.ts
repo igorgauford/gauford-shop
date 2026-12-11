@@ -43,7 +43,7 @@ function termsOf(message: string): string[] {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-  return [...new Set(norm.split(/[^a-z0-9]+/).filter(Boolean))]
+  return Array.from(new Set(norm.split(/[^a-z0-9]+/).filter(Boolean)))
     .filter((t) => t.length >= 3 && !STOPWORDS.has(t))
     .slice(0, 6);
 }
