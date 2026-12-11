@@ -54,7 +54,7 @@ export default async function CartPage() {
             <div className="space-y-3">
               {lines.map(({ item, product }) => (
                 <div
-                  key={`${item.productId}-${item.variant ?? ""}`}
+                  key={`${item.productId}-${item.variant ?? ""}-${item.color ?? ""}`}
                   className="flex gap-4 rounded-xl bg-white p-4 text-slate-900 shadow"
                 >
                   {product!.imageUrl ? (
@@ -81,6 +81,11 @@ export default async function CartPage() {
                         Tamanho: {item.variant}
                       </p>
                     )}
+                    {item.color && (
+                      <p className="mt-0.5 text-sm font-medium text-slate-600">
+                        Cor: {item.color}
+                      </p>
+                    )}
                     <p className="mt-0.5 text-sm text-slate-500">
                       {brl(product!.salePriceCents)} cada
                       {product!.shippingCents > 0
@@ -102,6 +107,13 @@ export default async function CartPage() {
                             type="hidden"
                             name="variant"
                             value={item.variant}
+                          />
+                        )}
+                        {item.color && (
+                          <input
+                            type="hidden"
+                            name="color"
+                            value={item.color}
                           />
                         )}
                         <input
@@ -130,6 +142,13 @@ export default async function CartPage() {
                             type="hidden"
                             name="variant"
                             value={item.variant}
+                          />
+                        )}
+                        {item.color && (
+                          <input
+                            type="hidden"
+                            name="color"
+                            value={item.color}
                           />
                         )}
                         <button

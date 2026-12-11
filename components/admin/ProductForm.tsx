@@ -129,6 +129,15 @@ export default function ProductForm({
         />
       </label>
       <label className="block text-sm font-medium sm:col-span-2">
+        Cores (separadas por vírgula)
+        <input
+          name="colors"
+          defaultValue={variantsToText(p?.colors)}
+          className={inputCls}
+          placeholder="Ex.: Preto, Branco, Azul — vazio = produto sem cores"
+        />
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
         Especificações (uma por linha, no formato “Chave: Valor”)
         <textarea
           name="specs"

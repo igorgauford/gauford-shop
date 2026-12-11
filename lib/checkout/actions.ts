@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
-import { parseVariants, readCart, writeCart } from "@/lib/cart";
+import { parseColors, parseVariants, readCart, writeCart } from "@/lib/cart";
 import { getValidCustomerSession } from "@/lib/customer-auth";
 import { decryptCpf } from "@/lib/customers/crypto";
 import { db } from "@/lib/db";
@@ -29,12 +29,18 @@ function siteBase(): string {
 type ProductRow = NonNullable<
   Awaited<ReturnType<typeof db.marketplaceProduct.findUnique>>
 >;
-type Line = { product: ProductRow; qty: number; variant?: string };
+type Line = {
+  product: ProductRow;
+  qty: number;
+  variant?: string;
+  color?: string;
+};
 
 export async function createMarketplaceOrder(formData: FormData) {
   const singleId = Number(formData.get("produto") || 0);
   const singleQty = Math.max(1, Number(formData.get("qtd") || 1));
   const singleVariantRaw = String(formData.get("variant") || "").trim();
+  const singleColorRaw = String(formData.get("color") || "").trim();
   const couponCode = String(formData.get("coupon") || "").trim().toUpperCase();
   const payMethod =
     formData.get("payMethod") === "CREDIT_CARD" ? "CREDIT_CARD" : "PIX";
@@ -44,7 +50,7 @@ export async function createMarketplaceOrder(formData: FormData) {
         singleVariantRaw
           ? `&variant=${encodeURIComponent(singleVariantRaw)}`
           : ""
-      }`
+      }${singleColorRaw ? `&color=${encodeURIComponent(singleColorRaw)}` : ""}`
     : "/checkout";
 
   // COMPRA SÓ COM CADASTRO COMPLETO + ENDEREÇO SALVO: nome, e-mail,
@@ -140,11 +146,22 @@ export async function createMarketplaceOrder(formData: FormData) {
       }
       variant = singleVariantRaw;
     }
+    // Produto com cores: a cor da compra direta precisa ser uma das
+    // cadastradas (senão o pedido sairia sem cor definida).
+    const colorOptions = parseColors(product!.colors);
+    let color: string | undefined;
+    if (colorOptions.length > 0) {
+      if (!singleColorRaw || !colorOptions.includes(singleColorRaw)) {
+        redirect(`${back}&erro=cor`);
+      }
+      color = singleColorRaw;
+    }
     lines = [
       {
         product: product!,
         qty: singleQty,
         ...(variant ? { variant } : {}),
+        ...(color ? { color } : {}),
       },
     ];
   } else {
@@ -169,10 +186,21 @@ export async function createMarketplaceOrder(formData: FormData) {
         }
         variant = item.variant;
       }
+      // Produto com cores: a cor do carrinho precisa ser uma das
+      // cadastradas (senão o pedido sairia sem cor definida).
+      const colorOptions = parseColors(product!.colors);
+      let color: string | undefined;
+      if (colorOptions.length > 0) {
+        if (!item.color || !colorOptions.includes(item.color)) {
+          redirect("/carrinho?erro=cor");
+        }
+        color = item.color;
+      }
       lines.push({
         product: product!,
         qty: item.qty,
         ...(variant ? { variant } : {}),
+        ...(color ? { color } : {}),
       });
     }
   }
@@ -243,6 +271,7 @@ export async function createMarketplaceOrder(formData: FormData) {
           productId: l.product.id,
           title: l.product.title,
           variantLabel: l.variant ?? null,
+          colorLabel: l.color ?? null,
           quantity: l.qty,
           unitCostCents: l.product.costCents,
           unitShippingCents: l.product.shippingCents,

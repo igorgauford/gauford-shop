@@ -152,6 +152,7 @@ export async function syncOrderPayment(orderId: number): Promise<string> {
                 qty: it.quantity,
                 title: it.product?.title ?? it.title,
                 variantLabel: it.variantLabel,
+                colorLabel: it.colorLabel,
                 sourceUrl: it.product?.sourceUrl ?? null,
                 supplierName: it.product?.supplier?.name ?? null,
               })),

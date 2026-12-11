@@ -113,6 +113,7 @@ export default async function OrderDetailPage({
                     <span>
                       {i.title} × {i.quantity}
                       {i.variantLabel ? ` — Tamanho: ${i.variantLabel}` : ""}
+                      {i.colorLabel ? ` — Cor: ${i.colorLabel}` : ""}
                     </span>
                     <span>{brl(i.unitPriceCents * i.quantity)}</span>
                   </div>

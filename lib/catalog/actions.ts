@@ -155,6 +155,12 @@ export async function saveProduct(formData: FormData) {
     .split(",")
     .map((v) => v.trim())
     .filter((v) => v.length > 0);
+  // Cores: mesmo formato dos tamanhos ("Preto, Branco, Azul");
+  // campo vazio = produto sem cores.
+  const colors = String(formData.get("colors") || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0);
 
   const data = {
     supplierId,
@@ -165,6 +171,7 @@ export async function saveProduct(formData: FormData) {
     imageUrl: String(formData.get("imageUrl") || "").trim() || null,
     brand: String(formData.get("brand") || "").trim() || null,
     variants: variants.length > 0 ? variants : Prisma.DbNull,
+    colors: colors.length > 0 ? colors : Prisma.DbNull,
     specs: Object.keys(specs).length > 0 ? specs : undefined,
     categoryId: parseIntOrNull(formData.get("categoryId")),
     featured: formData.get("featured") === "on",

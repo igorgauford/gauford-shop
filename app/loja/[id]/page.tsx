@@ -2,13 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import ShopHeader from "@/components/shop/ShopHeader";
+import ProductGallery from "@/components/shop/ProductGallery";
 import ProductMiniCard, { brl } from "@/components/shop/ProductMiniCard";
 import SiteFooter from "@/components/shop/SiteFooter";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { createReview, toggleFavorite } from "@/lib/shop/actions";
 import { addToCart } from "@/lib/cart/actions";
-import { parseVariants } from "@/lib/cart";
+import { parseColors, parseVariants } from "@/lib/cart";
 import {
   PIX_DISCOUNT_PERCENT,
   pixPriceCents,
@@ -57,6 +58,7 @@ export default async function ProductPage({
       : null;
 
   const sizes = parseVariants(product.variants);
+  const colors = parseColors(product.colors);
 
   type ExternalProof = {
     source?: string;
@@ -122,29 +124,7 @@ export default async function ProductPage({
 
         <div className="mt-4 grid gap-6 rounded-xl bg-white p-5 text-slate-900 shadow md:grid-cols-2">
           <div>
-            {gallery.length > 0 ? (
-              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
-                {gallery.map((url, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={i}
-                    src={url}
-                    alt={`${product.title} — foto ${i + 1}`}
-                    className="max-h-96 w-full shrink-0 snap-center rounded-lg object-cover"
-                    loading={i === 0 ? "eager" : "lazy"}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="flex h-64 w-full items-center justify-center rounded-lg bg-slate-200 text-6xl">
-                📦
-              </div>
-            )}
-            {gallery.length > 1 && (
-              <p className="mt-1 text-center text-xs text-slate-400">
-                Arraste para ver as {gallery.length} fotos
-              </p>
-            )}
+            <ProductGallery images={gallery} title={product.title} />
           </div>
 
           <div>
@@ -208,9 +188,9 @@ export default async function ProductPage({
                 Sem estoque no momento.
               </p>
             ) : (
-              // Formulário único: o tamanho escolhido vale tanto para o
-              // "Comprar" (GET /checkout?produto&qtd&variant) quanto para
-              // o "Adicionar ao carrinho" (formAction com a server action).
+              // Formulário único: o tamanho e a cor escolhidos valem tanto
+              // para o "Comprar" (GET /checkout?produto&qtd&variant&color)
+              // quanto para o "Adicionar ao carrinho" (formAction).
               <form action="/checkout" method="get" className="mt-6">
                 <input type="hidden" name="produto" value={product.id} />
                 <input type="hidden" name="productId" value={product.id} />
@@ -231,6 +211,28 @@ export default async function ProductPage({
                           />
                           <span className="inline-block rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 peer-checked:border-[#0b1f3a] peer-checked:bg-[#0b1f3a] peer-checked:text-white">
                             {size}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                {colors.length > 0 && (
+                  <fieldset className="mb-3">
+                    <legend className="text-sm font-medium">Cor</legend>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {colors.map((color, idx) => (
+                        <label key={color} className="cursor-pointer">
+                          <input
+                            type="radio"
+                            name="color"
+                            value={color}
+                            required
+                            defaultChecked={idx === 0}
+                            className="peer sr-only"
+                          />
+                          <span className="inline-block rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 peer-checked:border-[#0b1f3a] peer-checked:bg-[#0b1f3a] peer-checked:text-white">
+                            {color}
                           </span>
                         </label>
                       ))}

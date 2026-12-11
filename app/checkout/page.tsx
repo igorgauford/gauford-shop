@@ -7,7 +7,7 @@ import {
   PIX_DISCOUNT_PERCENT,
   pixDiscountCents,
 } from "@/lib/checkout/pix-discount";
-import { parseVariants, readCart } from "@/lib/cart";
+import { parseColors, parseVariants, readCart } from "@/lib/cart";
 import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { pagbankEnv } from "@/lib/payment/pagbank";
@@ -32,6 +32,7 @@ const ERRORS: Record<string, string> = {
   cartao: "Pagamento com cartão não aprovado. Confira os dados do cartão ou pague com Pix.",
   endereco: "Escolha um endereço de entrega cadastrado para continuar.",
   tamanho: "Escolha o tamanho do produto para continuar.",
+  cor: "Escolha a cor do produto para continuar.",
 };
 
 type Line = {
@@ -41,12 +42,19 @@ type Line = {
   unitPrice: number;
   unitShipping: number;
   variant?: string;
+  color?: string;
 };
 
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: { produto?: string; qtd?: string; erro?: string; variant?: string };
+  searchParams: {
+    produto?: string;
+    qtd?: string;
+    erro?: string;
+    variant?: string;
+    color?: string;
+  };
 }) {
   const singleId = Number(searchParams.produto || 0);
   let lines: Line[] = [];
@@ -55,6 +63,10 @@ export default async function CheckoutPage({
   // mostra o seletor de tamanho em vez de seguir sem tamanho.
   let singleSizes: string[] = [];
   let singleVariant: string | undefined;
+  // O mesmo vale para a cor: sem cor válida, o checkout mostra o
+  // seletor de cor em vez de seguir sem cor.
+  let singleColors: string[] = [];
+  let singleColor: string | undefined;
 
   if (singleId) {
     const product = await db.marketplaceProduct.findUnique({
@@ -67,16 +79,22 @@ export default async function CheckoutPage({
     if (singleSizes.length > 0 && singleSizes.includes(rawVariant)) {
       singleVariant = rawVariant;
     }
+    singleColors = parseColors(product!.colors);
+    const rawColor = (searchParams.color || "").trim();
+    if (singleColors.length > 0 && singleColors.includes(rawColor)) {
+      singleColor = rawColor;
+    }
     lines = [
       {
         id: product.id,
-        title: singleVariant
-          ? `${product.title} — Tamanho: ${singleVariant}`
-          : product.title,
+        title: `${product.title}${
+          singleVariant ? ` — Tamanho: ${singleVariant}` : ""
+        }${singleColor ? ` — Cor: ${singleColor}` : ""}`,
         qty,
         unitPrice: product.salePriceCents,
         unitShipping: product.shippingCents,
         ...(singleVariant ? { variant: singleVariant } : {}),
+        ...(singleColor ? { color: singleColor } : {}),
       },
     ];
   } else {
@@ -91,7 +109,9 @@ export default async function CheckoutPage({
       if (!p || p.status !== "ACTIVE") continue;
       lines.push({
         id: p.id,
-        title: item.variant ? `${p.title} — Tamanho: ${item.variant}` : p.title,
+        title: `${p.title}${item.variant ? ` — Tamanho: ${item.variant}` : ""}${
+          item.color ? ` — Cor: ${item.color}` : ""
+        }`,
         qty: item.qty,
         unitPrice: p.salePriceCents,
         unitShipping: p.shippingCents,
@@ -219,6 +239,30 @@ export default async function CheckoutPage({
                             />
                             <span className="inline-block rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 peer-checked:border-[#0b1f3a] peer-checked:bg-[#0b1f3a] peer-checked:text-white">
                               {size}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+                  {singleColor && (
+                    <input type="hidden" name="color" value={singleColor} />
+                  )}
+                  {singleColors.length > 0 && !singleColor && (
+                    <fieldset className="mb-4">
+                      <legend className="text-sm font-medium">Cor</legend>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {singleColors.map((color) => (
+                          <label key={color} className="cursor-pointer">
+                            <input
+                              type="radio"
+                              name="color"
+                              value={color}
+                              required
+                              className="peer sr-only"
+                            />
+                            <span className="inline-block rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 peer-checked:border-[#0b1f3a] peer-checked:bg-[#0b1f3a] peer-checked:text-white">
+                              {color}
                             </span>
                           </label>
                         ))}

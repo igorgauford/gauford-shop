@@ -11,6 +11,7 @@ export interface FulfillmentItem {
   qty: number;
   title: string;
   variantLabel?: string | null;
+  colorLabel?: string | null;
   sourceUrl: string | null;
   supplierName: string | null;
 }
@@ -51,7 +52,7 @@ export function buildSupplierPurchaseMessage(
   ];
   for (const item of order.items) {
     lines.push(
-      `• ${item.qty}× ${item.title}${item.variantLabel ? ` — Tamanho: ${item.variantLabel}` : ""}`,
+      `• ${item.qty}× ${item.title}${item.variantLabel ? ` — Tamanho: ${item.variantLabel}` : ""}${item.colorLabel ? ` — Cor: ${item.colorLabel}` : ""}`,
     );
     if (item.supplierName) lines.push(`  Fornecedor: ${item.supplierName}`);
     lines.push(
