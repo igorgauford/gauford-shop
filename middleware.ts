@@ -56,6 +56,15 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
 
+  // Página de Coins desativada (a loja não vende mais Kakele Coins):
+  // redirecionamento permanente pra loja.
+  if (pathname === "/coins" || pathname.startsWith("/coins/")) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/loja";
+    url.search = "";
+    return NextResponse.redirect(url, 308);
+  }
+
   // Guarda do painel administrativo (comportamento original).
   const isAdminPath =
     pathname === "/admin" ||
