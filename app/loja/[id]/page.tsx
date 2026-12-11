@@ -180,12 +180,12 @@ export default async function ProductPage({
                     min={1}
                     max={product.stock ?? 99}
                     defaultValue={1}
-                    className="mt-1 w-24 rounded border border-slate-300 px-3 py-2"
+                    className="mt-1 w-24 rounded-lg border-2 border-[#0b1f3a] bg-[#0b1f3a] px-3 py-2.5 text-center font-bold text-white caret-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </label>
                 <button
                   type="submit"
-                  className="rounded bg-amber-500 px-6 py-2.5 font-bold text-[#0b1f3a] hover:bg-amber-400"
+                  className="rounded-lg bg-amber-500 px-6 py-2.5 font-bold text-[#0b1f3a] shadow hover:bg-amber-400"
                 >
                   Comprar
                 </button>
@@ -198,9 +198,15 @@ export default async function ProductPage({
                 <input type="hidden" name="qty" value={1} />
                 <button
                   type="submit"
-                  className="rounded bg-[#0b1f3a] px-6 py-2.5 font-bold text-white hover:bg-[#123058]"
+                  className="flex items-center gap-2 rounded-lg bg-[#0b1f3a] px-6 py-3 font-bold text-white shadow ring-1 ring-white/10 transition hover:bg-[#123058] hover:ring-amber-400/60"
                 >
-                  🛒 Adicionar ao carrinho
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/kakele/menu2/carrinho.png"
+                    alt=""
+                    className="h-6 w-6 [image-rendering:pixelated]"
+                  />
+                  Adicionar ao carrinho
                 </button>
               </form>
             )}
@@ -232,8 +238,8 @@ export default async function ProductPage({
               </p>
             )}
             <p className="mt-3 text-xs text-slate-400">
-              Pagamento via PagBank (Pix). Você recebe o código de rastreio
-              assim que o pedido for despachado.
+              Pagamento via PagBank (Pix ou cartão de crédito). Você recebe o
+              código de rastreio assim que o pedido for despachado.
             </p>
           </div>
         </div>

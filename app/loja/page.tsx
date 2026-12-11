@@ -389,9 +389,15 @@ export default async function LojaPage({
                     <input type="hidden" name="qty" value={1} />
                     <button
                       type="submit"
-                      className="rounded bg-[#0b1f3a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#123058]"
+                      className="flex items-center gap-1.5 rounded-lg bg-[#0b1f3a] px-3 py-2 text-xs font-bold text-white shadow transition hover:bg-[#123058]"
                     >
-                      🛒 Carrinho
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/kakele/menu2/carrinho.png"
+                        alt=""
+                        className="h-5 w-5 [image-rendering:pixelated]"
+                      />
+                      Carrinho
                     </button>
                   </form>
                 </div>
