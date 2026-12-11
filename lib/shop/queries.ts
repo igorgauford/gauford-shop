@@ -173,7 +173,7 @@ export const getRootCategoriesWithCounts = unstable_cache(
     return categories.map((c) => {
       let count = byCategory.get(c.id) || 0;
       for (const child of c.children) count += byCategory.get(child.id) || 0;
-      return { id: c.id, name: c.name, slug: c.slug, count };
+      return { id: c.id, name: c.name, slug: c.slug, icon: c.icon, count };
     });
   },
   ["catalog-root-categories-counts"],

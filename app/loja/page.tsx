@@ -211,8 +211,16 @@ export default async function LojaPage({
               <Link
                 key={c.id}
                 href={`/loja?categoria=${c.slug}`}
-                className={chip(selectedParent?.id === c.id && !selected?.parentId)}
+                className={`${chip(selectedParent?.id === c.id && !selected?.parentId)} inline-flex items-center gap-1.5`}
               >
+                {c.icon && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={c.icon}
+                    alt=""
+                    className="h-5 w-5 [image-rendering:pixelated]"
+                  />
+                )}
                 {c.name}
               </Link>
             ))}
@@ -239,8 +247,16 @@ export default async function LojaPage({
               <Link
                 key={c.id}
                 href={`/loja?categoria=${c.slug}`}
-                className={chip(selected?.id === c.id)}
+                className={`${chip(selected?.id === c.id)} inline-flex items-center gap-1.5`}
               >
+                {c.icon && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={c.icon}
+                    alt=""
+                    className="h-5 w-5 [image-rendering:pixelated]"
+                  />
+                )}
                 {c.name}
               </Link>
             ))}

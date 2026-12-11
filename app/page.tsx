@@ -140,6 +140,10 @@ export default async function Home() {
     getNewest(24),
   ]);
 
+  // Categorias populares: so as que tem produto ativo (a secao some se
+  // nenhuma tiver). Categorias inativas ja nao vem da consulta.
+  const visibleCategories = categories.filter((c) => c.count > 0);
+
   const launches = newest.slice(0, 4);
   const novidades = newest.slice(4, 12);
   const shownIds = [
@@ -239,24 +243,34 @@ export default async function Home() {
           products={novidades}
         />
 
-        {categories.length > 0 && (
+        {visibleCategories.length > 0 && (
           <section className="mx-auto mt-12 max-w-6xl px-4">
             <h2 className="text-xl font-bold sm:text-2xl">
               🧭 Categorias populares
             </h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {categories.map((c) => (
+              {visibleCategories.map((c) => (
                 <Link
                   key={c.id}
                   href={`/loja?categoria=${c.slug}`}
                   className="flex items-center justify-between rounded-xl bg-white/5 p-5 ring-1 ring-white/10 transition hover:bg-white/10"
                 >
-                  <span>
-                    <span className="block font-semibold">{c.name}</span>
-                    <span className="mt-0.5 block text-sm text-slate-300">
-                      {c.count > 0
-                        ? `${c.count} produto${c.count === 1 ? "" : "s"}`
-                        : "Novidades em breve"}
+                  <span className="flex items-center gap-3">
+                    {c.icon && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={c.icon}
+                        alt=""
+                        className="h-10 w-10 shrink-0 [image-rendering:pixelated]"
+                      />
+                    )}
+                    <span>
+                      <span className="block font-semibold">{c.name}</span>
+                      <span className="mt-0.5 block text-sm text-slate-300">
+                        {c.count > 0
+                          ? `${c.count} produto${c.count === 1 ? "" : "s"}`
+                          : "Novidades em breve"}
+                      </span>
                     </span>
                   </span>
                   <span className="text-amber-400">→</span>

@@ -2,6 +2,7 @@ import AccessDenied from "@/components/admin/AccessDenied";
 import { getAdminSession } from "@/lib/auth";
 import {
   createCategory,
+  setCategoryIcon,
   setCategoryMargin,
   toggleCategory,
 } from "@/lib/catalog/actions";
@@ -45,7 +46,20 @@ export default async function CategoriesPage() {
                       {c.parent ? ` · subcategoria de ${c.parent.name}` : ""}
                     </p>
                   </div>
-                  <form action={setCategoryMargin} className="ml-auto flex items-center gap-1">
+                  <form action={setCategoryIcon} className="ml-auto flex items-center gap-1">
+                    <input
+                      name="icon"
+                      defaultValue={c.icon ?? ""}
+                      placeholder="Ícone (caminho)"
+                      title="Caminho do ícone da categoria — ex.: /categorias/pet-shop.png (vazio = sem ícone)"
+                      className="w-44 rounded border border-slate-300 px-2 py-1 text-xs"
+                    />
+                    <input type="hidden" name="id" value={c.id} />
+                    <button type="submit" className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
+                      Salvar
+                    </button>
+                  </form>
+                  <form action={setCategoryMargin} className="flex items-center gap-1">
                     <input
                       name="marginPercent"
                       inputMode="decimal"
@@ -95,6 +109,10 @@ export default async function CategoriesPage() {
           <label className="mt-3 block text-sm font-medium">
             Margem desejada (%) — opcional
             <input name="marginPercent" inputMode="decimal" className={inputCls} placeholder="Vazio = fornecedor/global" />
+          </label>
+          <label className="mt-3 block text-sm font-medium">
+            Ícone (caminho) — opcional
+            <input name="icon" className={inputCls} placeholder="Ex.: /categorias/pet-shop.png" />
           </label>
           <label className="mt-3 block text-sm font-medium">
             Categoria pai (vazio = categoria principal)
