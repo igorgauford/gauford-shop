@@ -54,7 +54,7 @@ export default async function CartPage() {
             <div className="space-y-3">
               {lines.map(({ item, product }) => (
                 <div
-                  key={item.productId}
+                  key={`${item.productId}-${item.variant ?? ""}`}
                   className="flex gap-4 rounded-xl bg-white p-4 text-slate-900 shadow"
                 >
                   {product!.imageUrl ? (
@@ -76,6 +76,11 @@ export default async function CartPage() {
                     >
                       {product!.title}
                     </Link>
+                    {item.variant && (
+                      <p className="mt-0.5 text-sm font-medium text-slate-600">
+                        Tamanho: {item.variant}
+                      </p>
+                    )}
                     <p className="mt-0.5 text-sm text-slate-500">
                       {brl(product!.salePriceCents)} cada
                       {product!.shippingCents > 0
@@ -92,6 +97,13 @@ export default async function CartPage() {
                           name="productId"
                           value={item.productId}
                         />
+                        {item.variant && (
+                          <input
+                            type="hidden"
+                            name="variant"
+                            value={item.variant}
+                          />
+                        )}
                         <input
                           type="number"
                           name="qty"
@@ -113,6 +125,13 @@ export default async function CartPage() {
                           name="productId"
                           value={item.productId}
                         />
+                        {item.variant && (
+                          <input
+                            type="hidden"
+                            name="variant"
+                            value={item.variant}
+                          />
+                        )}
                         <button
                           type="submit"
                           className="text-sm font-semibold text-red-600 hover:underline"

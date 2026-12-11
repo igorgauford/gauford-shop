@@ -21,6 +21,13 @@ function specsToText(specs: unknown): string {
     .join("\n");
 }
 
+function variantsToText(variants: unknown): string {
+  if (!Array.isArray(variants)) return "";
+  return variants
+    .filter((v): v is string => typeof v === "string")
+    .join(", ");
+}
+
 export default function ProductForm({
   product,
   suppliers,
@@ -110,6 +117,15 @@ export default function ProductForm({
           defaultValue={(images || []).map((i) => i.url).join("\n")}
           className={inputCls}
           placeholder="https://…"
+        />
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
+        Tamanhos (separados por vírgula)
+        <input
+          name="variants"
+          defaultValue={variantsToText(p?.variants)}
+          className={inputCls}
+          placeholder="Ex.: PP, P, M, G, GG — vazio = produto sem tamanhos"
         />
       </label>
       <label className="block text-sm font-medium sm:col-span-2">

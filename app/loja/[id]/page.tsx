@@ -8,6 +8,7 @@ import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { createReview, toggleFavorite } from "@/lib/shop/actions";
 import { addToCart } from "@/lib/cart/actions";
+import { parseVariants } from "@/lib/cart";
 import {
   PIX_DISCOUNT_PERCENT,
   pixPriceCents,
@@ -54,6 +55,8 @@ export default async function ProductPage({
     product.specs && typeof product.specs === "object"
       ? (product.specs as Record<string, string>)
       : null;
+
+  const sizes = parseVariants(product.variants);
 
   type ExternalProof = {
     source?: string;
@@ -205,39 +208,58 @@ export default async function ProductPage({
                 Sem estoque no momento.
               </p>
             ) : (
-              <form
-                action="/checkout"
-                method="get"
-                className="mt-6 flex flex-wrap items-end gap-3"
-              >
+              // Formulário único: o tamanho escolhido vale tanto para o
+              // "Comprar" (GET /checkout?produto&qtd&variant) quanto para
+              // o "Adicionar ao carrinho" (formAction com a server action).
+              <form action="/checkout" method="get" className="mt-6">
                 <input type="hidden" name="produto" value={product.id} />
-                <label className="block text-sm font-medium">
-                  Quantidade
-                  <input
-                    type="number"
-                    name="qtd"
-                    min={1}
-                    max={product.stock ?? 99}
-                    defaultValue={1}
-                    className="mt-1 w-24 rounded-lg border-2 border-[#0b1f3a] bg-[#0b1f3a] px-3 py-2.5 text-center font-bold text-white caret-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-amber-500 px-6 py-2.5 font-bold text-[#0b1f3a] shadow hover:bg-amber-400"
-                >
-                  Comprar
-                </button>
-              </form>
-            )}
-
-            {!outOfStock && (
-              <form action={addToCart} className="mt-3">
                 <input type="hidden" name="productId" value={product.id} />
                 <input type="hidden" name="qty" value={1} />
+                {sizes.length > 0 && (
+                  <fieldset className="mb-3">
+                    <legend className="text-sm font-medium">Tamanho</legend>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {sizes.map((size, idx) => (
+                        <label key={size} className="cursor-pointer">
+                          <input
+                            type="radio"
+                            name="variant"
+                            value={size}
+                            required
+                            defaultChecked={idx === 0}
+                            className="peer sr-only"
+                          />
+                          <span className="inline-block rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 peer-checked:border-[#0b1f3a] peer-checked:bg-[#0b1f3a] peer-checked:text-white">
+                            {size}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="block text-sm font-medium">
+                    Quantidade
+                    <input
+                      type="number"
+                      name="qtd"
+                      min={1}
+                      max={product.stock ?? 99}
+                      defaultValue={1}
+                      className="mt-1 w-24 rounded-lg border-2 border-[#0b1f3a] bg-[#0b1f3a] px-3 py-2.5 text-center font-bold text-white caret-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-amber-500 px-6 py-2.5 font-bold text-[#0b1f3a] shadow hover:bg-amber-400"
+                  >
+                    Comprar
+                  </button>
+                </div>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 rounded-lg bg-[#0b1f3a] px-6 py-3 font-bold text-white shadow ring-1 ring-white/10 transition hover:bg-[#123058] hover:ring-amber-400/60"
+                  formAction={addToCart}
+                  className="mt-3 flex items-center gap-2 rounded-lg bg-[#0b1f3a] px-6 py-3 font-bold text-white shadow ring-1 ring-white/10 transition hover:bg-[#123058] hover:ring-amber-400/60"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img

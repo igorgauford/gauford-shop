@@ -112,6 +112,7 @@ export default async function OrderDetailPage({
                   <div className="flex justify-between">
                     <span>
                       {i.title} × {i.quantity}
+                      {i.variantLabel ? ` — Tamanho: ${i.variantLabel}` : ""}
                     </span>
                     <span>{brl(i.unitPriceCents * i.quantity)}</span>
                   </div>

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
-import { readCart, writeCart } from "@/lib/cart";
+import { parseVariants, readCart, writeCart } from "@/lib/cart";
 import { getValidCustomerSession } from "@/lib/customer-auth";
 import { decryptCpf } from "@/lib/customers/crypto";
 import { db } from "@/lib/db";
@@ -29,17 +29,22 @@ function siteBase(): string {
 type ProductRow = NonNullable<
   Awaited<ReturnType<typeof db.marketplaceProduct.findUnique>>
 >;
-type Line = { product: ProductRow; qty: number };
+type Line = { product: ProductRow; qty: number; variant?: string };
 
 export async function createMarketplaceOrder(formData: FormData) {
   const singleId = Number(formData.get("produto") || 0);
   const singleQty = Math.max(1, Number(formData.get("qtd") || 1));
+  const singleVariantRaw = String(formData.get("variant") || "").trim();
   const couponCode = String(formData.get("coupon") || "").trim().toUpperCase();
   const payMethod =
     formData.get("payMethod") === "CREDIT_CARD" ? "CREDIT_CARD" : "PIX";
 
   const back = singleId
-    ? `/checkout?produto=${singleId}&qtd=${singleQty}`
+    ? `/checkout?produto=${singleId}&qtd=${singleQty}${
+        singleVariantRaw
+          ? `&variant=${encodeURIComponent(singleVariantRaw)}`
+          : ""
+      }`
     : "/checkout";
 
   // COMPRA SÓ COM CADASTRO COMPLETO + ENDEREÇO SALVO: nome, e-mail,
@@ -125,7 +130,23 @@ export async function createMarketplaceOrder(formData: FormData) {
     if (!product || product.status !== "ACTIVE") {
       redirect("/loja?erro=indisponivel");
     }
-    lines = [{ product: product!, qty: singleQty }];
+    // Produto com tamanhos: a variante da compra direta precisa ser
+    // uma das cadastradas (senão o pedido sairia sem tamanho definido).
+    const sizes = parseVariants(product!.variants);
+    let variant: string | undefined;
+    if (sizes.length > 0) {
+      if (!singleVariantRaw || !sizes.includes(singleVariantRaw)) {
+        redirect(`${back}&erro=tamanho`);
+      }
+      variant = singleVariantRaw;
+    }
+    lines = [
+      {
+        product: product!,
+        qty: singleQty,
+        ...(variant ? { variant } : {}),
+      },
+    ];
   } else {
     const cart = readCart();
     if (cart.length === 0) redirect("/loja");
@@ -138,7 +159,21 @@ export async function createMarketplaceOrder(formData: FormData) {
       if (!product || product.status !== "ACTIVE") {
         redirect("/carrinho?erro=indisponivel");
       }
-      lines.push({ product: product!, qty: item.qty });
+      // Produto com tamanhos: a variante do carrinho precisa ser uma
+      // das cadastradas (senão o pedido sairia sem tamanho definido).
+      const sizes = parseVariants(product!.variants);
+      let variant: string | undefined;
+      if (sizes.length > 0) {
+        if (!item.variant || !sizes.includes(item.variant)) {
+          redirect("/carrinho?erro=tamanho");
+        }
+        variant = item.variant;
+      }
+      lines.push({
+        product: product!,
+        qty: item.qty,
+        ...(variant ? { variant } : {}),
+      });
     }
   }
   for (const line of lines) {
@@ -207,6 +242,7 @@ export async function createMarketplaceOrder(formData: FormData) {
         create: lines.map((l) => ({
           productId: l.product.id,
           title: l.product.title,
+          variantLabel: l.variant ?? null,
           quantity: l.qty,
           unitCostCents: l.product.costCents,
           unitShippingCents: l.product.shippingCents,

@@ -123,6 +123,7 @@ model MarketplaceProduct {
   brand             String?
   specs             Json?
   externalProof     Json?
+  variants          Json?
   categoryId        Int?
   categoryRef       Category?                @relation(fields: [categoryId], references: [id])
   featured          Boolean                  @default(false)
@@ -245,6 +246,7 @@ model OrderItem {
   productId      Int?
   product        MarketplaceProduct? @relation(fields: [productId], references: [id])
   title          String
+  variantLabel   String?
   quantity       Int
   unitCostCents  Int
   unitShippingCents Int              @default(0)

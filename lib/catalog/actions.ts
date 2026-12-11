@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import type { MarketplaceProductStatus } from "@prisma/client";
+import { Prisma, type MarketplaceProductStatus } from "@prisma/client";
 
 import { getAdminSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -121,6 +121,12 @@ export async function saveProduct(formData: FormData) {
     .split("\n")
     .map((u) => u.trim())
     .filter((u) => u.length > 0);
+  // Tamanhos: texto separado por vírgula ("PP, P, M, G, GG") virando
+  // a lista JSON de variantes; campo vazio = produto sem tamanhos.
+  const variants = String(formData.get("variants") || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0);
 
   const data = {
     supplierId,
@@ -130,6 +136,7 @@ export async function saveProduct(formData: FormData) {
     description: String(formData.get("description") || "").trim() || null,
     imageUrl: String(formData.get("imageUrl") || "").trim() || null,
     brand: String(formData.get("brand") || "").trim() || null,
+    variants: variants.length > 0 ? variants : Prisma.DbNull,
     specs: Object.keys(specs).length > 0 ? specs : undefined,
     categoryId: parseIntOrNull(formData.get("categoryId")),
     featured: formData.get("featured") === "on",

@@ -7,7 +7,7 @@ import {
   PIX_DISCOUNT_PERCENT,
   pixDiscountCents,
 } from "@/lib/checkout/pix-discount";
-import { readCart } from "@/lib/cart";
+import { parseVariants, readCart } from "@/lib/cart";
 import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { pagbankEnv } from "@/lib/payment/pagbank";
@@ -31,6 +31,7 @@ const ERRORS: Record<string, string> = {
   pagbank: "Não foi possível gerar o Pix agora. Tente novamente em instantes.",
   cartao: "Pagamento com cartão não aprovado. Confira os dados do cartão ou pague com Pix.",
   endereco: "Escolha um endereço de entrega cadastrado para continuar.",
+  tamanho: "Escolha o tamanho do produto para continuar.",
 };
 
 type Line = {
@@ -39,15 +40,21 @@ type Line = {
   qty: number;
   unitPrice: number;
   unitShipping: number;
+  variant?: string;
 };
 
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: { produto?: string; qtd?: string; erro?: string };
+  searchParams: { produto?: string; qtd?: string; erro?: string; variant?: string };
 }) {
   const singleId = Number(searchParams.produto || 0);
   let lines: Line[] = [];
+  // Compra direta (buy-now) de produto com tamanhos: a variante só é
+  // aceita se for uma das cadastradas; sem variante válida, o checkout
+  // mostra o seletor de tamanho em vez de seguir sem tamanho.
+  let singleSizes: string[] = [];
+  let singleVariant: string | undefined;
 
   if (singleId) {
     const product = await db.marketplaceProduct.findUnique({
@@ -55,13 +62,21 @@ export default async function CheckoutPage({
     });
     if (!product || product.status !== "ACTIVE") notFound();
     const qty = Math.max(1, Number(searchParams.qtd || 1) || 1);
+    singleSizes = parseVariants(product!.variants);
+    const rawVariant = (searchParams.variant || "").trim();
+    if (singleSizes.length > 0 && singleSizes.includes(rawVariant)) {
+      singleVariant = rawVariant;
+    }
     lines = [
       {
         id: product.id,
-        title: product.title,
+        title: singleVariant
+          ? `${product.title} — Tamanho: ${singleVariant}`
+          : product.title,
         qty,
         unitPrice: product.salePriceCents,
         unitShipping: product.shippingCents,
+        ...(singleVariant ? { variant: singleVariant } : {}),
       },
     ];
   } else {
@@ -76,7 +91,7 @@ export default async function CheckoutPage({
       if (!p || p.status !== "ACTIVE") continue;
       lines.push({
         id: p.id,
-        title: p.title,
+        title: item.variant ? `${p.title} — Tamanho: ${item.variant}` : p.title,
         qty: item.qty,
         unitPrice: p.salePriceCents,
         unitShipping: p.shippingCents,
@@ -186,6 +201,30 @@ export default async function CheckoutPage({
                 <>
                   <input type="hidden" name="produto" value={first.id} />
                   <input type="hidden" name="qtd" value={first.qty} />
+                  {singleVariant && (
+                    <input type="hidden" name="variant" value={singleVariant} />
+                  )}
+                  {singleSizes.length > 0 && !singleVariant && (
+                    <fieldset className="mb-4">
+                      <legend className="text-sm font-medium">Tamanho</legend>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {singleSizes.map((size) => (
+                          <label key={size} className="cursor-pointer">
+                            <input
+                              type="radio"
+                              name="variant"
+                              value={size}
+                              required
+                              className="peer sr-only"
+                            />
+                            <span className="inline-block rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 peer-checked:border-[#0b1f3a] peer-checked:bg-[#0b1f3a] peer-checked:text-white">
+                              {size}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
                 </>
               )}
               <h2 className="font-semibold text-[#0b1f3a]">Seus dados (da sua conta)</h2>
@@ -291,8 +330,8 @@ export default async function CheckoutPage({
           <aside className="h-fit rounded-xl bg-white p-6 text-slate-900 shadow">
             <h2 className="font-semibold text-[#0b1f3a]">Resumo</h2>
             <div className="mt-3 space-y-2 text-sm">
-              {lines.map((l) => (
-                <div key={l.id} className="flex justify-between gap-3">
+              {lines.map((l, idx) => (
+                <div key={`${l.id}-${idx}`} className="flex justify-between gap-3">
                   <span className="text-slate-500">
                     {l.qty} × {l.title}
                   </span>

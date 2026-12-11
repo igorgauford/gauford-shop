@@ -151,6 +151,7 @@ export async function syncOrderPayment(orderId: number): Promise<string> {
               items: full.items.map((it) => ({
                 qty: it.quantity,
                 title: it.product?.title ?? it.title,
+                variantLabel: it.variantLabel,
                 sourceUrl: it.product?.sourceUrl ?? null,
                 supplierName: it.product?.supplier?.name ?? null,
               })),

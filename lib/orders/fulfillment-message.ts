@@ -10,6 +10,7 @@
 export interface FulfillmentItem {
   qty: number;
   title: string;
+  variantLabel?: string | null;
   sourceUrl: string | null;
   supplierName: string | null;
 }
@@ -49,7 +50,9 @@ export function buildSupplierPurchaseMessage(
     "📦 Comprar no fornecedor:",
   ];
   for (const item of order.items) {
-    lines.push(`• ${item.qty}× ${item.title}`);
+    lines.push(
+      `• ${item.qty}× ${item.title}${item.variantLabel ? ` — Tamanho: ${item.variantLabel}` : ""}`,
+    );
     if (item.supplierName) lines.push(`  Fornecedor: ${item.supplierName}`);
     lines.push(
       item.sourceUrl

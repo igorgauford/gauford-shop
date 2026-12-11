@@ -1,9 +1,18 @@
 import { cookies } from "next/headers";
 
-export type CartItem = { productId: number; qty: number };
+export type CartItem = { productId: number; qty: number; variant?: string };
 
 const COOKIE = "gauford_cart";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 dias
+
+/** Normaliza o JSON de variantes de um produto em lista de tamanhos. */
+export function parseVariants(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0);
+}
 
 /** Lê o carrinho do cookie (somente servidor). */
 export function readCart(): CartItem[] {
@@ -20,10 +29,17 @@ export function readCart(): CartItem[] {
           Number.isFinite((i as CartItem).productId) &&
           Number.isFinite((i as CartItem).qty),
       )
-      .map((i) => ({
-        productId: Math.trunc(i.productId),
-        qty: Math.min(99, Math.max(1, Math.trunc(i.qty))),
-      }));
+      .map((i) => {
+        const variant =
+          typeof i.variant === "string" && i.variant.trim()
+            ? i.variant.trim().slice(0, 40)
+            : undefined;
+        return {
+          productId: Math.trunc(i.productId),
+          qty: Math.min(99, Math.max(1, Math.trunc(i.qty))),
+          ...(variant ? { variant } : {}),
+        };
+      });
   } catch {
     return [];
   }
