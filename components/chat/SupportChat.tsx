@@ -24,20 +24,24 @@ const CHIP_IDS = ["pagamento", "prazo", "rastreio", "troca", "suporte"];
 function ChatBubbleIcon() {
   return (
     <svg
-      width="26"
-      height="26"
+      width="28"
+      height="28"
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
-      shapeRendering="crispEdges"
     >
-      <path
-        fill="currentColor"
-        d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"
-      />
-      <rect x="6.5" y="8" width="2.4" height="2.4" fill="#065f46" />
-      <rect x="10.8" y="8" width="2.4" height="2.4" fill="#065f46" />
-      <rect x="15.1" y="8" width="2.4" height="2.4" fill="#065f46" />
+      {/* sombra suave do balão */}
+      <rect x="2.5" y="4.2" width="19" height="13" rx="4" fill="rgba(0,0,0,0.18)" />
+      <polygon points="6.2,16.9 6.2,21.4 11.2,16.9" fill="rgba(0,0,0,0.18)" />
+      {/* balão */}
+      <rect x="2.5" y="3.5" width="19" height="13" rx="4" fill="#ffffff" />
+      <polygon points="6.2,16.2 6.2,20.7 11.2,16.2" fill="#ffffff" />
+      {/* três pontinhos */}
+      <circle cx="7.6" cy="10" r="1.7" fill="#059669" />
+      <circle cx="12" cy="10" r="1.7" fill="#059669" />
+      <circle cx="16.4" cy="10" r="1.7" fill="#059669" />
+      {/* selo de novidade */}
+      <circle cx="20.3" cy="3.8" r="3" fill="#f59e0b" stroke="#10b981" strokeWidth="1.4" />
     </svg>
   );
 }
@@ -196,11 +200,11 @@ export default function SupportChat() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? "Fechar o chat de suporte" : "Abrir o chat de suporte"}
-        className="fixed bottom-4 right-4 z-50 flex h-13 items-center gap-2 rounded-full bg-emerald-500 py-3 pl-4 pr-5 font-bold text-white shadow-lg ring-1 ring-emerald-300/40 hover:bg-emerald-400"
+        aria-label={open ? "Fechar o chat" : "Abrir o chat"}
+        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-emerald-500 py-3 pl-4 pr-5 font-bold text-white shadow-lg ring-1 ring-emerald-300/40 hover:bg-emerald-400"
       >
         <ChatBubbleIcon />
-        <span className="text-sm">Suporte</span>
+        <span className="text-sm">Chat</span>
       </button>
     </>
   );
