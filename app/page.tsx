@@ -154,26 +154,33 @@ export default async function Home() {
   // sem repetir produto. Sem produtos ativos, a vitrine não aparece.
   const offerIds = new Set(offers.map((p) => p.id));
   const newestIds = new Set(newest.map((p) => p.id));
+  const toCarouselItem = (
+    p: (typeof newest)[number],
+    badge: string,
+    badgeClass: string,
+  ) => ({
+    id: p.id,
+    title: p.title,
+    imageUrl: p.imageUrl,
+    salePriceCents: p.salePriceCents,
+    oldPriceCents: oldPriceOf(p),
+    categoryName: p.categoryRef?.name ?? null,
+    brand: p.brand,
+    badge,
+    badgeClass,
+  });
   const carouselItems = [
-    ...offers.map((p) => ({
-      product: p,
-      badge: "Oferta",
-      badgeClass: "bg-red-500 text-white",
-    })),
+    ...offers.map((p) =>
+      toCarouselItem(p, "Oferta", "bg-red-500 text-white"),
+    ),
     ...newest
       .filter((p) => !offerIds.has(p.id))
-      .map((p) => ({
-        product: p,
-        badge: "Novo",
-        badgeClass: "bg-emerald-500 text-white",
-      })),
+      .map((p) => toCarouselItem(p, "Novo", "bg-emerald-500 text-white")),
     ...featured
       .filter((p) => !offerIds.has(p.id) && !newestIds.has(p.id))
-      .map((p) => ({
-        product: p,
-        badge: "Destaque",
-        badgeClass: "bg-amber-500 text-[#0b1f3a]",
-      })),
+      .map((p) =>
+        toCarouselItem(p, "Destaque", "bg-amber-500 text-[#0b1f3a]"),
+      ),
   ].slice(0, 12);
 
   return (
