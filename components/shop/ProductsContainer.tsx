@@ -27,12 +27,12 @@ export default function ProductsContainer() {
         exit={{ opacity: 0, scale: 0.8 }}
         className="flex h-full w-full max-w-[80vw] flex-col items-center"
       >
-        <div className="absolute top-0 z-10 flex w-52 cursor-pointer items-center justify-center lg:relative lg:w-44">
+        <div className="absolute top-0 z-10 flex w-64 cursor-pointer items-center justify-center lg:relative lg:w-72">
           <Image unoptimized
             className="pointer-events-none drop-shadow-xl"
             src="/logo.png"
-            width={416}
-            height={416}
+            width={979}
+            height={630}
             quality={100}
             alt="Gauford"
           />
