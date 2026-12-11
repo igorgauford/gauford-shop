@@ -52,12 +52,15 @@ export async function createCategory(formData: FormData) {
   const marginRaw = String(formData.get("marginPercent") || "").trim().replace(",", ".");
   const marginPercent = marginRaw ? Number(marginRaw) : null;
   const icon = String(formData.get("icon") || "").trim() || null;
+  const parsedLimit = parseIntOrNull(formData.get("productLimit"));
+  const productLimit = parsedLimit !== null && parsedLimit >= 0 ? parsedLimit : null;
   await db.category.create({
     data: {
       name,
       slug: slugify(name),
       icon,
       parentId,
+      productLimit,
       marginPercent: Number.isFinite(marginPercent) ? marginPercent : null,
     },
   });
@@ -86,6 +89,18 @@ export async function setCategoryIcon(formData: FormData) {
   if (!id) throw new Error("Categoria inválida");
   const icon = String(formData.get("icon") || "").trim() || null;
   await db.category.update({ where: { id }, data: { icon } });
+  revalidatePath("/admin/categorias");
+  revalidatePath("/loja");
+}
+
+export async function setCategoryProductLimit(formData: FormData) {
+  revalidateTag("catalog");
+  requireArea("CATEGORIAS");
+  const id = Number(formData.get("id"));
+  if (!id) throw new Error("Categoria inválida");
+  const parsed = parseIntOrNull(formData.get("productLimit"));
+  const productLimit = parsed !== null && parsed >= 0 ? parsed : null;
+  await db.category.update({ where: { id }, data: { productLimit } });
   revalidatePath("/admin/categorias");
   revalidatePath("/loja");
 }

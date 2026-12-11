@@ -4,6 +4,7 @@ import {
   createCategory,
   setCategoryIcon,
   setCategoryMargin,
+  setCategoryProductLimit,
   toggleCategory,
 } from "@/lib/catalog/actions";
 import { db } from "@/lib/db";
@@ -73,6 +74,22 @@ export default async function CategoriesPage() {
                       Salvar
                     </button>
                   </form>
+                  <form action={setCategoryProductLimit} className="flex items-center gap-1">
+                    <input
+                      name="productLimit"
+                      type="number"
+                      min="0"
+                      step="1"
+                      defaultValue={c.productLimit ?? ""}
+                      placeholder="Limite produtos"
+                      title="Limite de produtos da categoria — vazio = sem limite específico"
+                      className="w-28 rounded border border-slate-300 px-2 py-1 text-xs"
+                    />
+                    <input type="hidden" name="id" value={c.id} />
+                    <button type="submit" className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
+                      Salvar
+                    </button>
+                  </form>
                   <form action={toggleCategory}>
                     <input type="hidden" name="id" value={c.id} />
                     <input
@@ -113,6 +130,10 @@ export default async function CategoriesPage() {
           <label className="mt-3 block text-sm font-medium">
             Ícone (caminho) — opcional
             <input name="icon" className={inputCls} placeholder="Ex.: /categorias/pet-shop.png" />
+          </label>
+          <label className="mt-3 block text-sm font-medium">
+            Limite de produtos — opcional
+            <input name="productLimit" type="number" min="0" step="1" className={inputCls} placeholder="Vazio = sem limite específico" />
           </label>
           <label className="mt-3 block text-sm font-medium">
             Categoria pai (vazio = categoria principal)

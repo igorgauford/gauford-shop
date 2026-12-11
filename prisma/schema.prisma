@@ -456,6 +456,7 @@ model Category {
   icon      String?
   active    Boolean  @default(true)
   marginPercent Float?
+  productLimit Int?
   parentId  Int?
   parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
   children  Category[] @relation("CategoryTree")
