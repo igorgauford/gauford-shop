@@ -154,16 +154,6 @@ export default async function Home() {
       <SceneHome />
 
       <div className="bg-[#0b1f3a] pb-4 text-white">
-        <HeroCarousel
-          banners={heroBanners.map((b) => ({
-            id: b.id,
-            title: b.title,
-            subtitle: b.subtitle,
-            imageUrl: b.imageUrl,
-            linkUrl: b.linkUrl,
-          }))}
-        />
-
         <div className="mx-auto max-w-6xl px-4 pt-8">
           <form action="/loja" method="get" className="flex gap-2">
             <input
@@ -179,6 +169,16 @@ export default async function Home() {
             </button>
           </form>
         </div>
+
+        <HeroCarousel
+          banners={heroBanners.map((b) => ({
+            id: b.id,
+            title: b.title,
+            subtitle: b.subtitle,
+            imageUrl: b.imageUrl,
+            linkUrl: b.linkUrl,
+          }))}
+        />
 
         <ProductSection
           title="⭐ Tesouros em destaque"
