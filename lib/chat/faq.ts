@@ -220,6 +220,9 @@ export const FAQ: FaqEntry[] = [
 export const GREETING_ANSWER =
   "Oi! Eu sou o Gau, o coala da Gauford Shop. 🐨 Me diz o que você procura — produto, preço, prazo, rastreio, troca — que eu te ajudo na hora. Pode tocar numa opção abaixo ou escrever sua dúvida.";
 
+export const GAU_GREETING_REPLY =
+  "E aí! 🐨 Beleza? Eu sou o Gau, o coala da Gauford. Me diz o que você procura que eu te ajudo — um produto, um preço, ou uma dúvida sobre algum pedido.";
+
 export const FALLBACK_ANSWER =
   "Essa eu não consigo responder por aqui. Mas o suporte resolve pra você: abre um chamado na página de Suporte ou escreve pra suporte@gauford.com.br — o atendimento responde em dias úteis, normalmente no mesmo dia.";
 
@@ -234,17 +237,83 @@ const GREETINGS = [
   "oi",
   "ola",
   "eae",
+  "iae",
+  "iaee",
+  "eai",
+  "e ai",
   "opa",
   "hey",
+  "fala",
+  "fala ai",
+  "salve",
   "bom dia",
   "boa tarde",
   "boa noite",
+  "beleza",
+  "suave",
+  "firmeza",
 ];
 
 export function isGreeting(message: string): boolean {
+  const m = normalize(message)
+    .trim()
+    .replace(/[!?.…,]+$/g, "")
+    .replace(/(.)\1{2,}/g, "$1$1")
+    .trim();
+  if (m.length > 24) return false;
+  return GREETINGS.some((g) => m === g || m.startsWith(g + " "));
+}
+
+// Conversa fiada: o Gau responde como gente, na hora, sem precisar da IA.
+const SMALL_TALK: { keywords: string[]; answer: string }[] = [
+  {
+    keywords: ["tudo bem", "como vai", "como voce esta", "como esta", "como ta", "td bem", "blz"],
+    answer:
+      "Tudo ótimo por aqui! 🐨 E você, como tá? Me diz o que procura — produto, preço, um pedido seu — que eu te ajudo.",
+  },
+  {
+    keywords: ["obrigad", "valeu", "brigad", "vlw", "agradec"],
+    answer: "Por nada! 🐨 Precisando de qualquer coisa na loja, é só chamar o Gau.",
+  },
+  {
+    keywords: ["tchau", "falou", "ate mais", "ate logo", "fui", "adeus"],
+    answer: "Falou! 🐨 Volte sempre — qualquer coisa, o Gau tá por aqui.",
+  },
+  {
+    keywords: [
+      "quem e voce",
+      "qual seu nome",
+      "seu nome",
+      "quem e o gau",
+      "voce e um robo",
+      "voce e de verdade",
+      "voce e um coala",
+      "e um coala",
+      "o que voce e",
+      "quem te criou",
+    ],
+    answer:
+      "Eu sou o Gau, o coala mascote da Gauford Shop! 🐨 Sou um assistente virtual — fico aqui no site ajudando a achar produtos, tirar dúvidas de preço, prazo, rastreio e troca. Pode perguntar!",
+  },
+  {
+    keywords: ["kkkk", "rsrs", "haha", "engracado", "engraçado"],
+    answer: "😄 Que bom te ver de bom humor! Me diz o que você procura que eu acho pra você.",
+  },
+  {
+    keywords: ["boa sorte", "parabens", "legal", "show", "top", "massa", "dahora", "da hora"],
+    answer: "Valeu! 🐨 Fico feliz em ajudar. Quer que eu procure algum produto pra você?",
+  },
+];
+
+export function matchSmallTalk(message: string): string | null {
   const m = normalize(message).trim();
-  if (m.length > 20) return false;
-  return GREETINGS.some((g) => m === g || m.startsWith(g + " ") || m.startsWith(g + "!"));
+  if (m.length > 60) return null;
+  for (const entry of SMALL_TALK) {
+    if (entry.keywords.some((kw) => m.includes(normalize(kw)))) {
+      return entry.answer;
+    }
+  }
+  return null;
 }
 
 export function matchFaq(message: string): FaqEntry | null {

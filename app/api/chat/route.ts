@@ -4,10 +4,11 @@ import { db } from "@/lib/db";
 import {
   FAQ,
   FALLBACK_ANSWER,
-  GREETING_ANSWER,
+  GAU_GREETING_REPLY,
   SUPPORT_ACTIONS,
   isGreeting,
   matchFaq,
+  matchSmallTalk,
   type FaqAction,
 } from "@/lib/chat/faq";
 import { pixPriceCents } from "@/lib/checkout/pix-discount";
@@ -100,7 +101,9 @@ function productAnswer(products: FoundProduct[]): {
   };
 }
 
-const SYSTEM_PROMPT = `Você é o Gau, o coala mascote da Gauford Shop (gauford.com.br), uma loja online brasileira. Atenda em português brasileiro, com tom simpático, curto e direto (no máximo 4 frases), sem exageros.
+const SYSTEM_PROMPT = `Você é o Gau, o coala mascote da Gauford Shop (gauford.com.br), uma loja online brasileira. Converse em português brasileiro como uma pessoa simpática e natural: entenda gírias e jeitos informais de falar ("iae", "eae", "fala aí", "beleza?"), responda à conversa fiada com leveza e bom humor, e ajude de verdade. Respostas curtas (no máximo 4 frases), sem soar robótico e sem repetir a mesma abertura.
+
+Para perguntas sobre políticas da loja (pagamento, prazo, frete, rastreio, troca, reembolso, conta), responda EXATAMENTE conforme o CONTEXTO abaixo — não resuma de um jeito que mude o sentido e não acrescente nada que não esteja lá.
 
 REGRAS INEGOCIÁVEIS:
 - Só afirme preços, prazos e produtos que estejam no CONTEXTO abaixo. Nunca invente produto, preço, desconto ou prazo.
@@ -181,17 +184,19 @@ export async function POST(req: Request) {
       )
     : [];
 
+  // 1) Saudacao e conversa fiada: resposta imediata, como gente.
   if (isGreeting(message)) {
-    return NextResponse.json({ text: GREETING_ANSWER });
+    return NextResponse.json({ text: GAU_GREETING_REPLY });
   }
-
-  const hit = matchFaq(message);
-  if (hit) {
-    return NextResponse.json({ text: hit.answer, actions: hit.actions });
+  const smallTalk = matchSmallTalk(message);
+  if (smallTalk) {
+    return NextResponse.json({ text: smallTalk });
   }
 
   const products = await searchProducts(message).catch(() => []);
 
+  // 2) IA de verdade (quando a chave esta configurada): conversa fluida,
+  // aterrada nas politicas oficiais e nos produtos reais acima.
   const aiText = await askGemini(message, history, products);
   if (aiText) {
     return NextResponse.json({
@@ -205,6 +210,13 @@ export async function POST(req: Request) {
     });
   }
 
+  // 3) Sem IA disponivel: politica conhecida sai com a resposta oficial.
+  const hit = matchFaq(message);
+  if (hit) {
+    return NextResponse.json({ text: hit.answer, actions: hit.actions });
+  }
+
+  // 4) Busca de produtos e, por fim, o suporte humano.
   if (products.length > 0) {
     const ans = productAnswer(products);
     return NextResponse.json(ans);

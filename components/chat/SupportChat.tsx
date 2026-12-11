@@ -6,10 +6,12 @@ import { usePathname } from "next/navigation";
 import {
   FAQ,
   FALLBACK_ANSWER,
+  GAU_GREETING_REPLY,
   GREETING_ANSWER,
   SUPPORT_ACTIONS,
   isGreeting,
   matchFaq,
+  matchSmallTalk,
   type FaqAction,
 } from "@/lib/chat/faq";
 
@@ -62,7 +64,9 @@ export default function SupportChat() {
   if (!mounted || pathname?.startsWith("/admin")) return null;
 
   function answerFor(text: string): Message {
-    if (isGreeting(text)) return { from: "bot", text: GREETING_ANSWER };
+    if (isGreeting(text)) return { from: "bot", text: GAU_GREETING_REPLY };
+    const smallTalk = matchSmallTalk(text);
+    if (smallTalk) return { from: "bot", text: smallTalk };
     const hit = matchFaq(text);
     if (hit) return { from: "bot", text: hit.answer, actions: hit.actions };
     return { from: "bot", text: FALLBACK_ANSWER, actions: SUPPORT_ACTIONS };
