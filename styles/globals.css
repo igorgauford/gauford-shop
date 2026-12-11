@@ -56,3 +56,12 @@
     --ring: 20.5 90.2% 48.2%;
   }
 }
+
+/* Campos legíveis em qualquer celular: sem esta regra, aparelhos em modo
+   escuro pintam as caixas sem estilo próprio de preto com a letra preta,
+   e a pessoa não enxerga o que digita. */
+input,
+select,
+textarea {
+  color-scheme: light;
+}

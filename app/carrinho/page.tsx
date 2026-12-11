@@ -94,11 +94,11 @@ export default async function CartPage() {
                           min={0}
                           max={product!.stock ?? 99}
                           defaultValue={item.qty}
-                          className="w-20 rounded border border-slate-300 px-2 py-1 text-sm"
+                          className="w-20 rounded-lg border-2 border-[#0b1f3a] bg-[#0b1f3a] px-2 py-2 text-center text-sm font-bold text-white caret-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                         />
                         <button
                           type="submit"
-                          className="rounded bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+                          className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200"
                         >
                           Atualizar
                         </button>
