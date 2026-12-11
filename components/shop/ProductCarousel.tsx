@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 
+import PriceInfo from "@/components/shop/PriceInfo";
+
 export interface ProductCarouselItem {
   id: number;
   title: string;
@@ -60,16 +62,10 @@ function VitrineCard({ item }: { item: ProductCarouselItem }) {
           {item.title}
         </p>
         <div className="mt-1.5 flex items-end justify-between gap-2">
-          <div>
-            {item.oldPriceCents && (
-              <p className="text-xs leading-none text-slate-400 line-through">
-                {brl(item.oldPriceCents)}
-              </p>
-            )}
-            <p className="text-base font-bold leading-tight text-[#0b1f3a]">
-              {brl(item.salePriceCents)}
-            </p>
-          </div>
+          <PriceInfo
+            priceCents={item.salePriceCents}
+            oldPriceCents={item.oldPriceCents}
+          />
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500 font-bold text-[#0b1f3a] shadow transition group-hover:bg-amber-400">
             →
           </span>

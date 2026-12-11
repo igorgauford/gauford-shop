@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { oldPriceOf } from "@/lib/shop/queries";
+import PriceInfo, { StockBadge } from "@/components/shop/PriceInfo";
 
 export function brl(cents: number): string {
   return (cents / 100).toLocaleString("pt-BR", {
@@ -51,17 +52,10 @@ export default function ProductMiniCard({ product }: { product: CardProduct }) {
         <p className="mt-0.5 line-clamp-2 min-h-10 text-sm font-medium leading-snug">
           {product.title}
         </p>
-        {old && (
-          <p className="mt-1 text-xs text-slate-400 line-through">{brl(old)}</p>
-        )}
-        <p className="text-base font-bold text-[#0b1f3a]">
-          {brl(product.salePriceCents)}
-        </p>
-        {product.stock != null && product.stock <= 3 && product.stock > 0 && (
-          <p className="text-xs font-semibold text-amber-600">
-            Restam só {product.stock}!
-          </p>
-        )}
+        <div className="mt-1">
+          <PriceInfo priceCents={product.salePriceCents} oldPriceCents={old} />
+        </div>
+        <StockBadge stock={product.stock} className="mt-2" />
       </div>
     </Link>
   );

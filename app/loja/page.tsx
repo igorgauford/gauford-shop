@@ -8,7 +8,9 @@ import { db } from "@/lib/db";
 import {
   getAllActiveCategories,
   getAllActiveProducts,
+  oldPriceOf,
 } from "@/lib/shop/queries";
+import PriceInfo, { StockBadge } from "@/components/shop/PriceInfo";
 import { toggleFavorite } from "@/lib/shop/actions";
 import { addToCart } from "@/lib/cart/actions";
 
@@ -379,24 +381,20 @@ export default async function LojaPage({
                     <p className="mt-0.5 line-clamp-2 min-h-10 font-medium leading-snug">
                       {p.title}
                     </p>
-                    {oldPrice.has(p.id) && (
-                      <p className="mt-2 text-sm text-slate-400 line-through">
-                        {brl(oldPrice.get(p.id)!)}
-                      </p>
-                    )}
-                    <p className="mt-1 text-lg font-bold text-[#0b1f3a]">
-                      {brl(p.salePriceCents)}
-                    </p>
+                    <div className="mt-2">
+                      <PriceInfo
+                        priceCents={p.salePriceCents}
+                        oldPriceCents={
+                          oldPriceOf(p) ?? oldPrice.get(p.id) ?? null
+                        }
+                      />
+                    </div>
                     {p.estimatedDays != null && (
-                      <p className="text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-slate-500">
                         Entrega estimada: {p.estimatedDays} dias úteis
                       </p>
                     )}
-                    {p.stock != null && p.stock <= 3 && p.stock > 0 && (
-                      <p className="text-xs font-semibold text-amber-600">
-                        Restam só {p.stock}!
-                      </p>
-                    )}
+                    <StockBadge stock={p.stock} className="mb-1 mt-2" />
                   </div>
                 </Link>
                 <div className="mt-auto flex items-stretch gap-2 p-3 pt-2">

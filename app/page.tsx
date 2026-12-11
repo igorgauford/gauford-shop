@@ -4,6 +4,7 @@ import SceneHome from "@/components/pages/home/SceneHome";
 import HeroCarousel from "@/components/shop/HeroCarousel";
 import ProductCarousel from "@/components/shop/ProductCarousel";
 import ProductMiniCard, { brl } from "@/components/shop/ProductMiniCard";
+import PriceInfo, { StockBadge } from "@/components/shop/PriceInfo";
 import SiteFooter from "@/components/shop/SiteFooter";
 import {
   getBestSellers,
@@ -84,12 +85,10 @@ function LaunchCard({ product }: { product: SectionProduct }) {
         <p className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug sm:text-base">
           {product.title}
         </p>
-        {old && (
-          <p className="mt-1 text-xs text-slate-400 line-through">{brl(old)}</p>
-        )}
-        <p className="text-lg font-bold text-[#0b1f3a]">
-          {brl(product.salePriceCents)}
-        </p>
+        <div className="mt-1">
+          <PriceInfo priceCents={product.salePriceCents} oldPriceCents={old} />
+        </div>
+        <StockBadge stock={product.stock} className="mt-2" />
         <p className="mt-1 text-sm font-semibold text-amber-600 group-hover:underline">
           Ver produto →
         </p>

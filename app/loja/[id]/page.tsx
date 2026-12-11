@@ -11,10 +11,8 @@ import { db } from "@/lib/db";
 import { createReview, toggleFavorite } from "@/lib/shop/actions";
 import { addToCart } from "@/lib/cart/actions";
 import { parseColors, parseOptionImages, parseVariants } from "@/lib/cart";
-import {
-  PIX_DISCOUNT_PERCENT,
-  pixPriceCents,
-} from "@/lib/checkout/pix-discount";
+import PriceInfo, { StockBadge } from "@/components/shop/PriceInfo";
+import { oldPriceOf } from "@/lib/shop/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -162,13 +160,13 @@ export default async function ProductPage({
                 </span>
               </p>
             )}
-            <p className="mt-3 text-3xl font-bold text-[#0b1f3a]">
-              {brl(product.salePriceCents)}
-            </p>
-            <p className="mt-1 text-lg font-semibold text-green-700">
-              {brl(pixPriceCents(product.salePriceCents))} no Pix (
-              {PIX_DISCOUNT_PERCENT}% de desconto)
-            </p>
+            <div className="mt-3">
+              <PriceInfo
+                size="page"
+                priceCents={product.salePriceCents}
+                oldPriceCents={oldPriceOf(product)}
+              />
+            </div>
             {proof?.rating != null && (
               <p className="mt-1 text-sm text-slate-500">
                 <span className="text-amber-500">★</span>{" "}
@@ -187,13 +185,18 @@ export default async function ProductPage({
                 confirmação do pagamento
               </p>
             )}
-            {product.stock != null && (
-              <p className="mt-1 text-sm text-slate-500">
-                {outOfStock
-                  ? "Produto sem estoque no momento."
-                  : `Estoque disponível: ${product.stock}`}
-              </p>
-            )}
+            {product.stock != null &&
+              (outOfStock ? (
+                <p className="mt-1 text-sm text-slate-500">
+                  Produto sem estoque no momento.
+                </p>
+              ) : product.stock > 99 ? (
+                <p className="mt-1 text-sm text-slate-500">
+                  Estoque disponível: {product.stock}
+                </p>
+              ) : (
+                <StockBadge stock={product.stock} className="mt-2" />
+              ))}
             {product.description && (
               <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-600">
                 {product.description}
