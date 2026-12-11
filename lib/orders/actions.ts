@@ -7,6 +7,11 @@ import { getAdminSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { can, type AdminArea } from "@/lib/permissions";
 import { refundPagbankCharge } from "@/lib/payment/pagbank";
+import {
+  cancelNupayPayment,
+  createNupayRefund,
+  expireNupaySession,
+} from "@/lib/payment/nupay";
 import { restoreStockAndCoupon, syncOrderPayment } from "@/lib/payment/sync";
 
 function requireArea(area: AdminArea) {
@@ -105,7 +110,7 @@ export async function syncPayment(formData: FormData) {
   backTo(id, `?sync=${encodeURIComponent(result)}`);
 }
 
-/** Reembolsa a cobrança no PagBank e confere o resultado na API. */
+/** Reembolsa/cancela a cobrança no gateway do pagamento (PagBank ou NuPay) e confere o resultado na API. */
 export async function refundPayment(formData: FormData) {
   const session = requireArea("FINANCEIRO");
   const id = Number(formData.get("id"));
@@ -114,10 +119,35 @@ export async function refundPayment(formData: FormData) {
     include: { payments: true },
   });
   const payment = order?.payments[0];
-  if (!order || !payment?.providerChargeId) {
-    throw new Error("Pagamento sem cobrança no PagBank");
+  if (!order || !payment) {
+    throw new Error("Pagamento inexistente");
   }
-  await refundPagbankCharge(payment.providerChargeId, payment.grossCents);
+  if (payment.provider === "NUPAY") {
+    if (payment.providerChargeId && payment.status === "PAID") {
+      // Pago: abre o estorno na NuPay; a confirmação vem da reconsulta
+      // (sync) quando o estorno concluir (REFUNDED).
+      await createNupayRefund(payment.providerChargeId, {
+        transactionRefundId: `refund-${order.code}`,
+        amountCents: payment.grossCents,
+        notes: `Reembolso do pedido ${order.code} pelo painel`,
+      });
+    } else if (payment.providerChargeId) {
+      // Ainda não pago: cancela a cobrança na NuPay.
+      await cancelNupayPayment(payment.providerChargeId);
+    } else if (payment.providerOrderId) {
+      // Só existe a sessão: expira para o cliente não aprovar depois.
+      await expireNupaySession(payment.providerOrderId).catch(
+        () => undefined,
+      );
+    } else {
+      throw new Error("Pagamento NuPay sem sessão/cobrança");
+    }
+  } else {
+    if (!payment.providerChargeId) {
+      throw new Error("Pagamento sem cobrança no PagBank");
+    }
+    await refundPagbankCharge(payment.providerChargeId, payment.grossCents);
+  }
   await db.adminAccessLog.create({
     data: {
       email: session.email,

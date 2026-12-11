@@ -12,6 +12,11 @@ import {
   createPagbankPixOrder,
   pagbankEnv,
 } from "@/lib/payment/pagbank";
+import {
+  createNupaySession,
+  nupayEnabled,
+  nupayEnv,
+} from "@/lib/payment/nupay";
 import { pixDiscountCents } from "@/lib/checkout/pix-discount";
 import { restoreStockAndCoupon, syncOrderPayment } from "@/lib/payment/sync";
 
@@ -42,8 +47,13 @@ export async function createMarketplaceOrder(formData: FormData) {
   const singleVariantRaw = String(formData.get("variant") || "").trim();
   const singleColorRaw = String(formData.get("color") || "").trim();
   const couponCode = String(formData.get("coupon") || "").trim().toUpperCase();
+  const payMethodRaw = String(formData.get("payMethod") || "PIX");
   const payMethod =
-    formData.get("payMethod") === "CREDIT_CARD" ? "CREDIT_CARD" : "PIX";
+    payMethodRaw === "CREDIT_CARD"
+      ? "CREDIT_CARD"
+      : payMethodRaw === "NUPAY" && nupayEnabled()
+        ? "NUPAY"
+        : "PIX";
 
   const back = singleId
     ? `/checkout?produto=${singleId}&qtd=${singleQty}${
@@ -280,7 +290,7 @@ export async function createMarketplaceOrder(formData: FormData) {
       },
       payments: {
         create: {
-          provider: "PAGBANK",
+          provider: payMethod === "NUPAY" ? "NUPAY" : "PAGBANK",
           referenceId: code,
           method: payMethod,
           status: "PENDING",
@@ -336,8 +346,41 @@ export async function createMarketplaceOrder(formData: FormData) {
       : []),
   ];
 
+  let nupayRedirectUrl: string | undefined;
   try {
-    if (payMethod === "PIX") {
+    if (payMethod === "NUPAY") {
+      const callbackToken = (
+        process.env.NUPAY_CALLBACK_TOKEN || token
+      ).trim();
+      const session = await createNupaySession({
+        reference: code,
+        amountCents: total,
+        returnUrl: `${base}checkout/nupay/retorno`,
+        callbackUrl:
+          `${base}api/payment/nupay` +
+          (callbackToken
+            ? `?auth=${encodeURIComponent(callbackToken)}`
+            : ""),
+        shopperCpf: taxId,
+      });
+      await db.payment.update({
+        where: { id: order.payments[0].id },
+        data: {
+          providerOrderId: session.id,
+          redirectUrl: session.redirectUrl ?? null,
+          expiresAt: session.expiresAt ? new Date(session.expiresAt) : null,
+        },
+      });
+      await db.integrationLog.create({
+        data: {
+          supplierId: first.supplierId,
+          scope: "payment",
+          level: "INFO",
+          message: `Pedido ${code} criado (${lines.length} item(ns)); sessão NuPay criada (${nupayEnv()}), aguardando aprovação no app do Nubank.`,
+        },
+      });
+      nupayRedirectUrl = session.redirectUrl;
+    } else if (payMethod === "PIX") {
       const remote = await createPagbankPixOrder({
         referenceId: code,
         customerName: name,
@@ -425,9 +468,18 @@ export async function createMarketplaceOrder(formData: FormData) {
     await db.payment.delete({ where: { id: order.payments[0].id } });
     await db.orderItem.deleteMany({ where: { orderId: order.id } });
     await db.order.delete({ where: { id: order.id } });
-    redirect(`${back}&erro=${payMethod === "CREDIT_CARD" ? "cartao" : "pagbank"}`);
+    redirect(
+      `${back}&erro=${
+        payMethod === "CREDIT_CARD"
+          ? "cartao"
+          : payMethod === "NUPAY"
+            ? "nupay"
+            : "pagbank"
+      }`,
+    );
   }
 
   if (!singleId) writeCart([]);
+  if (nupayRedirectUrl) redirect(nupayRedirectUrl);
   redirect(`/checkout/sucesso?pedido=${code}`);
 }

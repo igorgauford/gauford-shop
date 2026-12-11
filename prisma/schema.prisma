@@ -87,6 +87,7 @@ enum PaymentMethod {
   DEBIT_CARD
   BOLETO
   CRYPTO
+  NUPAY
 }
 
 model Supplier {
@@ -275,6 +276,7 @@ model Payment {
   netCents         Int?
   pixCopyPaste     String?
   pixQrImageUrl    String?
+  redirectUrl      String?
   expiresAt        DateTime?
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt

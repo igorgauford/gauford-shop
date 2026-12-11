@@ -11,6 +11,7 @@ import { parseColors, parseVariants, readCart } from "@/lib/cart";
 import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { pagbankEnv } from "@/lib/payment/pagbank";
+import { nupayEnabled } from "@/lib/payment/nupay";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ const ERRORS: Record<string, string> = {
   cupom: "Cupom inválido, expirado ou esgotado.",
   pagbank: "Não foi possível gerar o Pix agora. Tente novamente em instantes.",
   cartao: "Pagamento com cartão não aprovado. Confira os dados do cartão ou pague com Pix.",
+  nupay: "Não foi possível pagar com o NuPay agora (sem elegibilidade, sem saldo/limite no Nubank ou serviço indisponível). Escolha outra forma de pagamento.",
   endereco: "Escolha um endereço de entrega cadastrado para continuar.",
   tamanho: "Escolha o tamanho do produto para continuar.",
   cor: "Escolha a cor do produto para continuar.",
@@ -329,6 +331,19 @@ export default async function CheckoutPage({
                   <input type="radio" name="payMethod" value="CREDIT_CARD" className="h-4 w-4" />
                   Cartão de crédito
                 </label>
+                {nupayEnabled() && (
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input type="radio" name="payMethod" value="NUPAY" className="h-4 w-4" />
+                    NuPay — Pague com Nubank
+                  </label>
+                )}
+                {nupayEnabled() && (
+                  <p className="text-xs text-slate-500">
+                    Com o NuPay, você é redirecionado ao app do Nubank para
+                    aprovar a compra com saldo ou crédito. O pedido só é
+                    confirmado depois da aprovação.
+                  </p>
+                )}
               </div>
 
               <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2">

@@ -101,6 +101,47 @@ export default async function CheckoutSuccessPage({
               )}
             </div>
           )}
+          {!paid && pay?.provider === "NUPAY" && pay?.status === "AUTHORIZED" && (
+            <p className="mt-4 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              Pagamento autorizado no Nubank e em processamento. Assim que a
+              NuPay concluir, esta página mostra a confirmação.
+            </p>
+          )}
+          {!paid &&
+            pay?.provider === "NUPAY" &&
+            pay?.status === "PENDING" &&
+            pay?.redirectUrl && (
+              <div className="mt-5">
+                <p className="font-semibold">
+                  Falta aprovar no app do Nubank:
+                </p>
+                <p className="mt-2 text-sm text-slate-600">
+                  Toque no botão para abrir o Nubank e aprovar o pagamento
+                  com saldo ou crédito. Sem a aprovação, o pedido não é
+                  confirmado.
+                </p>
+                <a
+                  href={pay.redirectUrl}
+                  className="mt-3 inline-block rounded bg-[#820ad1] px-4 py-2 font-semibold text-white"
+                >
+                  Abrir o app do Nubank
+                </a>
+                {pay.expiresAt && (
+                  <p className="mt-2 text-sm text-slate-500">
+                    A sessão expira em{" "}
+                    {pay.expiresAt.toLocaleString("pt-BR")}. Depois de
+                    aprovar, recarregue esta página para ver a confirmação.
+                  </p>
+                )}
+              </div>
+            )}
+          {order.status === "CANCELLED" && pay?.provider === "NUPAY" && (
+            <p className="mt-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+              O pagamento no NuPay foi cancelado ou expirou, e este pedido
+              foi cancelado. Você pode refazer a compra escolhendo outra
+              forma de pagamento.
+            </p>
+          )}
           {paid && (
             <p className="mt-4 rounded bg-green-50 px-3 py-2 text-sm text-green-700">
               Recebemos seu pagamento. Seu pedido entrou em processamento e o
