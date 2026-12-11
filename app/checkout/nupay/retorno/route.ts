@@ -16,7 +16,12 @@ import { syncOrderPayment } from "@/lib/payment/sync";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const sessionId = url.searchParams.get("sessionId") || "";
-  const base = url.origin;
+  // Atrás do proxy (Render/Cloudflare), a origem interna da requisição é
+  // localhost — a base pública vem dos cabeçalhos de encaminhamento.
+  const host =
+    request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") || "https";
+  const base = host ? `${proto}://${host}` : url.origin;
 
   if (!sessionId) {
     return NextResponse.redirect(`${base}/loja`);
