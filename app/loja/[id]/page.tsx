@@ -175,10 +175,10 @@ export default async function ProductPage({
                 {proof.rating.toLocaleString("pt-BR", {
                   minimumFractionDigits: 1,
                   maximumFractionDigits: 1,
-                })}{" "}
-                na Shopee
-                {proof.sold != null && <> · {proof.sold} vendidos</>}
-                {proof.seller && <> · loja {proof.seller}</>}
+                })}
+                {proof.ratingsCount != null && (
+                  <> · {proof.ratingsCount} avaliações de compradores</>
+                )}
               </p>
             )}
             {product.estimatedDays != null && (
@@ -302,7 +302,7 @@ export default async function ProductPage({
         {proof && (
           <section className="mt-6 rounded-xl bg-white p-5 text-slate-900 shadow">
             <h2 className="text-lg font-bold">
-              Quem comprou na Shopee aprovou
+              Quem já comprou, aprovou
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {proof.rating != null && (
@@ -319,8 +319,10 @@ export default async function ProductPage({
                 <> em {proof.ratingsCount} avaliações</>
               )}
               {proof.sold != null && <> · {proof.sold} vendidos</>}. Comentários
-              reais de quem comprou este produto na {proof.seller || "loja do fornecedor"},
-              na Shopee{proof.fetchedAt && <> — coletados em {proof.fetchedAt}</>}.
+              reais de quem comprou este produto na loja do nosso fornecedor
+              parceiro — é de lá que o seu pedido é enviado, com o mesmo
+              cuidado na embalagem e no envio
+              {proof.fetchedAt && <> · coletados em {proof.fetchedAt}</>}.
             </p>
             {proof.reviews && proof.reviews.length > 0 && (
               <ul className="mt-3 space-y-4">
@@ -331,10 +333,7 @@ export default async function ProductPage({
                       <span className="font-semibold">{r.author}</span>{" "}
                       {r.date && (
                         <span className="text-xs text-slate-400">{r.date}</span>
-                      )}{" "}
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
-                        via Shopee
-                      </span>
+                      )}
                     </p>
                     <p className="mt-1 text-sm text-slate-600">{r.comment}</p>
                   </li>
