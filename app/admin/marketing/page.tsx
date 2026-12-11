@@ -214,8 +214,9 @@ export default async function MarketingPage() {
         </h2>
         {banners.length === 0 ? (
           <p className="text-sm text-slate-500">
-            Nenhum banner ainda. Crie o primeiro abaixo — ele aparece na home,
-            logo depois da busca.
+            Nenhum banner ainda. Crie o primeiro abaixo — os principais
+            aparecem no carrossel do topo da home e os de campanha, no meio
+            da página.
           </p>
         ) : (
           <ul className="divide-y text-sm">
@@ -225,8 +226,9 @@ export default async function MarketingPage() {
                   <p className="font-medium">{b.title}</p>
                   <p className="text-xs text-slate-500">
                     {b.subtitle || "sem subtítulo"}
-                    {b.linkUrl ? ` · link: ${b.linkUrl}` : ""} · ordem{" "}
-                    {b.sortOrder}
+                    {b.linkUrl ? ` · link: ${b.linkUrl}` : ""} ·{" "}
+                    {b.position === "campanha" ? "campanha" : "principal"} ·
+                    ordem {b.sortOrder}
                   </p>
                 </div>
                 <form action={toggleBanner} className="ml-auto">
@@ -259,6 +261,13 @@ export default async function MarketingPage() {
           <label className="block text-sm font-medium">
             Título *
             <input name="title" required className={inputCls} placeholder="Ex.: Semana do Gamer" />
+          </label>
+          <label className="block text-sm font-medium">
+            Posição
+            <select name="position" className={inputCls} defaultValue="principal">
+              <option value="principal">Principal (carrossel do topo)</option>
+              <option value="campanha">Campanha (meio da home)</option>
+            </select>
           </label>
           <label className="block text-sm font-medium">
             Ordem de exibição

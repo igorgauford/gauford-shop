@@ -1,16 +1,19 @@
 import Link from "next/link";
 
 import SceneHome from "@/components/pages/home/SceneHome";
-import ProductMiniCard from "@/components/shop/ProductMiniCard";
+import HeroCarousel from "@/components/shop/HeroCarousel";
+import ProductMiniCard, { brl } from "@/components/shop/ProductMiniCard";
 import SiteFooter from "@/components/shop/SiteFooter";
 import {
-  getActiveBanners,
   getBestSellers,
+  getCampaignBanners,
   getFeatured,
+  getHeroBanners,
   getNewest,
   getOffers,
   getRecommended,
-  getRootCategories,
+  getRootCategoriesWithCounts,
+  oldPriceOf,
 } from "@/lib/shop/queries";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +31,7 @@ function ProductSection({
 }) {
   if (products.length === 0) return null;
   return (
-    <section className="mx-auto mt-10 max-w-6xl px-4">
+    <section className="mx-auto mt-12 max-w-6xl px-4">
       <div className="flex items-end justify-between">
         <h2 className="text-xl font-bold sm:text-2xl">{title}</h2>
         <Link
@@ -47,16 +50,97 @@ function ProductSection({
   );
 }
 
+function LaunchCard({ product }: { product: SectionProduct }) {
+  const old = oldPriceOf(product);
+  return (
+    <Link
+      href={`/loja/${product.id}`}
+      className="group flex overflow-hidden rounded-xl bg-white text-slate-900 shadow transition-transform hover:-translate-y-0.5"
+    >
+      {product.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={product.imageUrl}
+          alt={product.title}
+          className="h-full w-32 shrink-0 object-cover sm:w-44"
+          loading="lazy"
+        />
+      ) : (
+        <div className="flex w-32 shrink-0 items-center justify-center bg-slate-200 text-4xl sm:w-44">
+          📦
+        </div>
+      )}
+      <div className="min-w-0 p-4">
+        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+          Lançamento
+        </span>
+        {product.categoryRef && (
+          <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            {product.categoryRef.name}
+            {product.brand ? ` · ${product.brand}` : ""}
+          </p>
+        )}
+        <p className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug sm:text-base">
+          {product.title}
+        </p>
+        {old && (
+          <p className="mt-1 text-xs text-slate-400 line-through">{brl(old)}</p>
+        )}
+        <p className="text-lg font-bold text-[#0b1f3a]">
+          {brl(product.salePriceCents)}
+        </p>
+        <p className="mt-1 text-sm font-semibold text-amber-600 group-hover:underline">
+          Ver produto →
+        </p>
+      </div>
+    </Link>
+  );
+}
+
+const BENEFITS = [
+  {
+    icon: "💳",
+    title: "Pix ou cartão",
+    text: "Pague com Pix ou cartão de crédito pelo PagBank, com confirmação automática do pagamento.",
+  },
+  {
+    icon: "🚚",
+    title: "Frete embutido",
+    text: "O custo de entrega já está no preço do produto: nada de frete surpresa no checkout.",
+  },
+  {
+    icon: "📦",
+    title: "Rastreio do pedido",
+    text: "Acompanhe a situação e o código de rastreio em Meus pedidos, do despacho à entrega.",
+  },
+  {
+    icon: "🛡️",
+    title: "Compra protegida",
+    text: "Problema com o produto? Reposição, crédito na loja ou reembolso pelo atendimento.",
+  },
+];
+
 export default async function Home() {
-  const [banners, categories, featured, offers, sellers, newest] =
-    await Promise.all([
-      getActiveBanners(),
-      getRootCategories(),
-      getFeatured(8),
-      getOffers(8),
-      getBestSellers(8),
-      getNewest(8),
-    ]);
+  const [
+    heroBanners,
+    campaignBanners,
+    categories,
+    featured,
+    offers,
+    sellers,
+    newest,
+  ] = await Promise.all([
+    getHeroBanners(),
+    getCampaignBanners(),
+    getRootCategoriesWithCounts(),
+    getFeatured(8),
+    getOffers(8),
+    getBestSellers(8),
+    getNewest(24),
+  ]);
+
+  const launches = newest.slice(0, 4);
+  const novidades = newest.slice(4, 12);
   const shownIds = [
     ...featured.map((p) => p.id),
     ...offers.map((p) => p.id),
@@ -70,6 +154,16 @@ export default async function Home() {
       <SceneHome />
 
       <div className="bg-[#0b1f3a] pb-4 text-white">
+        <HeroCarousel
+          banners={heroBanners.map((b) => ({
+            id: b.id,
+            title: b.title,
+            subtitle: b.subtitle,
+            imageUrl: b.imageUrl,
+            linkUrl: b.linkUrl,
+          }))}
+        />
+
         <div className="mx-auto max-w-6xl px-4 pt-8">
           <form action="/loja" method="get" className="flex gap-2">
             <input
@@ -84,90 +178,170 @@ export default async function Home() {
               Buscar
             </button>
           </form>
+        </div>
 
-          {categories.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
+        <ProductSection
+          title="⭐ Tesouros em destaque"
+          href="/loja?destaques=1"
+          products={featured}
+        />
+        <ProductSection
+          title="🏷️ Ofertas especiais"
+          href="/loja?ofertas=1"
+          products={offers}
+        />
+        <ProductSection
+          title="🔥 Mais vendidos"
+          href="/loja?vendidos=1"
+          products={sellers}
+        />
+        <ProductSection
+          title="✨ Novidades"
+          href="/loja?novidades=1"
+          products={novidades}
+        />
+
+        {categories.length > 0 && (
+          <section className="mx-auto mt-12 max-w-6xl px-4">
+            <h2 className="text-xl font-bold sm:text-2xl">
+              🧭 Categorias populares
+            </h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {categories.map((c) => (
                 <Link
                   key={c.id}
                   href={`/loja?categoria=${c.slug}`}
-                  className="rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium transition-colors hover:bg-white/20"
+                  className="flex items-center justify-between rounded-xl bg-white/5 p-5 ring-1 ring-white/10 transition hover:bg-white/10"
                 >
-                  {c.name}
+                  <span>
+                    <span className="block font-semibold">{c.name}</span>
+                    <span className="mt-0.5 block text-sm text-slate-300">
+                      {c.count > 0
+                        ? `${c.count} produto${c.count === 1 ? "" : "s"}`
+                        : "Novidades em breve"}
+                    </span>
+                  </span>
+                  <span className="text-amber-400">→</span>
                 </Link>
               ))}
             </div>
-          )}
-        </div>
-
-        {banners.length > 0 && (
-          <div className="mx-auto mt-8 grid max-w-6xl gap-4 px-4 md:grid-cols-2">
-            {banners.map((b) => {
-              const inner = (
-                <>
-                  {b.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={b.imageUrl}
-                      alt={b.title}
-                      className="h-36 w-full object-cover"
-                      loading="lazy"
-                    />
-                  ) : null}
-                  <div className="p-5">
-                    <p className="text-lg font-bold">{b.title}</p>
-                    {b.subtitle && (
-                      <p className="mt-1 text-sm text-slate-300">{b.subtitle}</p>
-                    )}
-                  </div>
-                </>
-              );
-              const cls =
-                "block overflow-hidden rounded-xl bg-gradient-to-br from-[#123058] to-[#0b1f3a] ring-1 ring-white/10 transition-transform hover:-translate-y-0.5";
-              return b.linkUrl ? (
-                <Link key={b.id} href={b.linkUrl} className={cls}>
-                  {inner}
-                </Link>
-              ) : (
-                <div key={b.id} className={cls}>
-                  {inner}
-                </div>
-              );
-            })}
-          </div>
+          </section>
         )}
 
-        <div className="mx-auto mt-10 grid max-w-6xl gap-4 px-4 sm:grid-cols-3">
-          <div className="rounded-xl bg-white/5 p-5">
-            <p className="text-2xl">⚡</p>
-            <h3 className="mt-2 font-semibold">Confirmação automática</h3>
-            <p className="mt-1 text-sm text-slate-300">
-              Pagou no Pix, o PagBank confirma e o pedido entra em
-              processamento na hora.
-            </p>
-          </div>
-          <div className="rounded-xl bg-white/5 p-5">
-            <p className="text-2xl">📦</p>
-            <h3 className="mt-2 font-semibold">Rastreio do pedido</h3>
-            <p className="mt-1 text-sm text-slate-300">
-              Acompanhe a situação e o código de rastreio em Meus pedidos.
-            </p>
-          </div>
-          <div className="rounded-xl bg-white/5 p-5">
-            <p className="text-2xl">🛡️</p>
-            <h3 className="mt-2 font-semibold">Compra protegida</h3>
-            <p className="mt-1 text-sm text-slate-300">
-              Problema com o produto? Reposição, crédito ou reembolso pelo
-              atendimento.
-            </p>
-          </div>
-        </div>
+        <ProductSection
+          title="💎 Recomendados para você"
+          href="/loja"
+          products={recommended}
+        />
 
-        <ProductSection title="⭐ Tesouros em destaque" href="/loja?destaques=1" products={featured} />
-        <ProductSection title="🏷️ Ofertas" href="/loja?ofertas=1" products={offers} />
-        <ProductSection title="🔥 Mais vendidos" href="/loja?vendidos=1" products={sellers} />
-        <ProductSection title="✨ Novidades" href="/loja?novidades=1" products={newest} />
-        <ProductSection title="💎 Recomendados para você" href="/loja" products={recommended} />
+        {launches.length > 0 && (
+          <section className="mx-auto mt-12 max-w-6xl px-4">
+            <div className="flex items-end justify-between">
+              <h2 className="text-xl font-bold sm:text-2xl">
+                🚀 Últimos lançamentos
+              </h2>
+              <Link
+                href="/loja?novidades=1"
+                className="text-sm font-semibold text-amber-400 hover:underline"
+              >
+                Ver tudo →
+              </Link>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {launches.map((p) => (
+                <LaunchCard key={p.id} product={p} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {campaignBanners.length > 0 && (
+          <section className="mx-auto mt-12 max-w-6xl px-4">
+            <h2 className="text-xl font-bold sm:text-2xl">📣 Campanhas</h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {campaignBanners.map((b) => {
+                const inner = (
+                  <>
+                    {b.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={b.imageUrl}
+                        alt={b.title}
+                        className="h-36 w-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : null}
+                    <div className="p-5">
+                      <p className="text-lg font-bold">{b.title}</p>
+                      {b.subtitle && (
+                        <p className="mt-1 text-sm text-slate-300">
+                          {b.subtitle}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                );
+                const cls =
+                  "block overflow-hidden rounded-xl bg-gradient-to-br from-[#123058] to-[#0b1f3a] ring-1 ring-white/10 transition-transform hover:-translate-y-0.5";
+                return b.linkUrl ? (
+                  <Link key={b.id} href={b.linkUrl} className={cls}>
+                    {inner}
+                  </Link>
+                ) : (
+                  <div key={b.id} className={cls}>
+                    {inner}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="mx-auto mt-12 max-w-6xl px-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {BENEFITS.map((b) => (
+              <div key={b.title} className="rounded-xl bg-white/5 p-5">
+                <p className="text-2xl">{b.icon}</p>
+                <h3 className="mt-2 font-semibold">{b.title}</h3>
+                <p className="mt-1 text-sm text-slate-300">{b.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto mt-12 max-w-6xl px-4">
+          <div className="flex flex-col gap-5 rounded-xl bg-white/5 p-6 ring-1 ring-white/10 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-xl font-bold">Precisa de ajuda?</h2>
+              <p className="mt-1 max-w-xl text-sm text-slate-300">
+                Nosso atendimento responde em dias úteis, normalmente no mesmo
+                dia. Abra um chamado com o código do pedido, escreva para{" "}
+                <a
+                  href="mailto:suporte@gauford.com.br"
+                  className="font-semibold text-amber-400 hover:underline"
+                >
+                  suporte@gauford.com.br
+                </a>{" "}
+                ou toque em <strong>Chat</strong> no canto da tela — ele
+                responde as dúvidas frequentes na hora.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-2">
+              <Link
+                href="/suporte"
+                className="rounded-lg bg-amber-500 px-5 py-3 text-center text-sm font-bold text-[#0b1f3a]"
+              >
+                Abrir chamado no suporte
+              </Link>
+              <a
+                href="mailto:suporte@gauford.com.br"
+                className="rounded-lg px-5 py-3 text-center text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/10"
+              >
+                Enviar e-mail
+              </a>
+            </div>
+          </div>
+        </section>
       </div>
 
       <SiteFooter />

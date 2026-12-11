@@ -186,6 +186,7 @@ model Banner {
   subtitle  String?
   imageUrl  String?
   linkUrl   String?
+  position  String   @default("principal")
   active    Boolean  @default(true)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())

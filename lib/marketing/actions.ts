@@ -98,6 +98,10 @@ export async function createBanner(formData: FormData) {
       subtitle: String(formData.get("subtitle") || "").trim() || null,
       imageUrl: String(formData.get("imageUrl") || "").trim() || null,
       linkUrl: String(formData.get("linkUrl") || "").trim() || null,
+      position:
+        String(formData.get("position") || "principal") === "campanha"
+          ? "campanha"
+          : "principal",
       sortOrder: Number(formData.get("sortOrder")) || 0,
     },
   });

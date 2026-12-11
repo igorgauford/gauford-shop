@@ -20,7 +20,7 @@ export default function SiteFooter() {
           <span className="font-bold text-white">GAUFORD GAMING SHOP</span>
           <br />
           <span className="text-slate-400">
-            Pagamento via PagBank (Pix) · Rastreio em todos os pedidos
+            Pagamento via PagBank (Pix ou cartão) · Rastreio em todos os pedidos
           </span>
         </p>
         <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm">

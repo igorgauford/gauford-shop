@@ -131,6 +131,55 @@ export const getActiveBanners = unstable_cache(
   cacheOpts,
 );
 
+/** Banners principais (carrossel do topo da home). */
+export const getHeroBanners = unstable_cache(
+  async () =>
+    db.banner.findMany({
+      where: { active: true, position: "principal" },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    }),
+  ["catalog-banners-hero"],
+  cacheOpts,
+);
+
+/** Banners de campanha (meio da home). */
+export const getCampaignBanners = unstable_cache(
+  async () =>
+    db.banner.findMany({
+      where: { active: true, position: "campanha" },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    }),
+  ["catalog-banners-campaign"],
+  cacheOpts,
+);
+
+/** Categorias raiz ativas com a contagem de produtos ativos (inclui as filhas). */
+export const getRootCategoriesWithCounts = unstable_cache(
+  async () => {
+    const categories = await db.category.findMany({
+      where: { active: true, parentId: null },
+      orderBy: { name: "asc" },
+      include: { children: { where: { active: true }, select: { id: true } } },
+    });
+    const grouped = await db.marketplaceProduct.groupBy({
+      by: ["categoryId"],
+      where: { status: "ACTIVE", categoryId: { not: null } },
+      _count: { _all: true },
+    });
+    const byCategory = new Map<number, number>();
+    for (const g of grouped) {
+      if (g.categoryId != null) byCategory.set(g.categoryId, g._count._all);
+    }
+    return categories.map((c) => {
+      let count = byCategory.get(c.id) || 0;
+      for (const child of c.children) count += byCategory.get(child.id) || 0;
+      return { id: c.id, name: c.name, slug: c.slug, count };
+    });
+  },
+  ["catalog-root-categories-counts"],
+  cacheOpts,
+);
+
 /** Categorias raiz ativas (chips da home). */
 export const getRootCategories = unstable_cache(
   async () =>
