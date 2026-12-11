@@ -9,11 +9,11 @@ const inputCls =
 const FAQ = [
   {
     q: "Como compro na loja?",
-    a: "Escolha o produto na Loja, clique em Comprar e pague com Pix pelo PagBank. Assim que o pagamento é confirmado, seu pedido entra em processamento e você acompanha tudo em Meus pedidos.",
+    a: "Escolha o produto na Loja, clique em Comprar e pague com Pix ou cartão de crédito pelo PagBank. Assim que o pagamento é confirmado, seu pedido entra em processamento e você acompanha tudo em Meus pedidos.",
   },
   {
     q: "Quais formas de pagamento são aceitas?",
-    a: "Na loja, o pagamento é por Pix (PagBank).",
+    a: "Na loja, o pagamento é por Pix ou cartão de crédito, pelo PagBank.",
   },
   {
     q: "Qual é o prazo de entrega?",

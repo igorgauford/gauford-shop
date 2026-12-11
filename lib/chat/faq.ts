@@ -57,7 +57,7 @@ export const FAQ: FaqEntry[] = [
       "formas de pagamento",
     ],
     answer:
-      "Na loja, o pagamento é por Pix pelo PagBank, com confirmação rápida.",
+      "Na loja, o pagamento é por Pix ou cartão de crédito pelo PagBank. No cartão, dá pra parcelar em até 12x — as parcelas aparecem no checkout antes de você confirmar.",
     actions: [{ label: "Ver a loja", href: "/loja" }],
   },
   {

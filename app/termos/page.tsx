@@ -24,7 +24,8 @@ export default function TermosPage() {
       </p>
       <h2>3. Pagamento</h2>
       <p>
-        O pagamento é processado pelo PagBank. Na loja, aceitamos Pix: o pedido
+        O pagamento é processado pelo PagBank. Na loja, aceitamos Pix e
+        cartão de crédito: o pedido
         só entra em processamento após a confirmação do pagamento pelo PagBank.
         Um Pix gerado e não pago dentro do prazo é cancelado automaticamente,
         sem nenhuma cobrança.

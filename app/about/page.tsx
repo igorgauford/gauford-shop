@@ -18,7 +18,7 @@ export default function AboutPage() {
             conhece a comunidade.
           </p>
           <p>
-            Aqui você compra com <strong>Pix pelo PagBank</strong>, acompanha seu pedido em tempo
+            Aqui você compra com <strong>Pix ou cartão de crédito pelo PagBank</strong>, acompanha seu pedido em tempo
             real em <strong>Meus pedidos</strong> e recebe o código de rastreio assim que o
             produto é despachado. Cada produto mostra preço, disponibilidade e prazo estimado
             antes da compra, sem surpresa.
