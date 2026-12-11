@@ -2,18 +2,28 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+type Slide = { kind: "video" | "image"; src: string };
+
 /**
  * Galeria do produto: carrossel com snap (arrastar/deslizar) e, ao
  * clicar numa foto, lightbox em tela cheia com setas de navegação,
  * miniaturas, fechamento no fundo/Esc e zoom por clique na foto.
+ * Quando o produto tem vídeo (videoUrl), ele é o primeiro slide.
  */
 export default function ProductGallery({
   images,
   title,
+  videoUrl,
 }: {
   images: string[];
   title: string;
+  videoUrl?: string | null;
 }) {
+  const slides: Slide[] = [
+    ...(videoUrl ? [{ kind: "video" as const, src: videoUrl }] : []),
+    ...images.map((src) => ({ kind: "image" as const, src })),
+  ];
+
   const [open, setOpen] = useState<number | null>(null);
   const [zoomed, setZoomed] = useState(false);
 
@@ -27,11 +37,11 @@ export default function ProductGallery({
       setOpen((cur) =>
         cur === null
           ? cur
-          : (cur + dir + images.length) % images.length,
+          : (cur + dir + slides.length) % slides.length,
       );
       setZoomed(false);
     },
-    [images.length],
+    [slides.length],
   );
 
   const goTo = useCallback((idx: number) => {
@@ -54,7 +64,7 @@ export default function ProductGallery({
     };
   }, [open, close, step]);
 
-  if (images.length === 0) {
+  if (slides.length === 0) {
     return (
       <div className="flex h-64 w-full items-center justify-center rounded-lg bg-slate-200 text-6xl">
         📦
@@ -62,34 +72,51 @@ export default function ProductGallery({
     );
   }
 
+  const current = open !== null ? slides[open] : null;
+
   return (
     <div>
       <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
-        {images.map((url, i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => goTo(i)}
-            aria-label={`Ampliar foto ${i + 1}`}
-            className="w-full shrink-0 cursor-zoom-in snap-center"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={url}
-              alt={`${title} — foto ${i + 1}`}
-              className="max-h-96 w-full rounded-lg object-cover"
-              loading={i === 0 ? "eager" : "lazy"}
-            />
-          </button>
-        ))}
+        {slides.map((slide, i) =>
+          slide.kind === "video" ? (
+            <div key={i} className="w-full shrink-0 snap-center">
+              <video
+                src={slide.src}
+                controls
+                playsInline
+                preload="metadata"
+                className="max-h-96 w-full rounded-lg bg-black object-contain"
+                aria-label={`Vídeo de ${title}`}
+              />
+            </div>
+          ) : (
+            <button
+              key={i}
+              type="button"
+              onClick={() => goTo(i)}
+              aria-label={`Ampliar foto ${i + 1}`}
+              className="w-full shrink-0 cursor-zoom-in snap-center"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={slide.src}
+                alt={`${title} — foto ${i + 1}`}
+                className="max-h-96 w-full rounded-lg object-cover"
+                loading={i === 0 ? "eager" : "lazy"}
+              />
+            </button>
+          ),
+        )}
       </div>
-      {images.length > 1 && (
+      {slides.length > 1 && (
         <p className="mt-1 text-center text-xs text-slate-400">
-          Arraste para ver as {images.length} fotos
+          {videoUrl
+            ? `Arraste para ver o vídeo e as ${images.length} fotos`
+            : `Arraste para ver as ${images.length} fotos`}
         </p>
       )}
 
-      {open !== null && (
+      {open !== null && current && (
         <div
           className="fixed inset-0 z-50 flex flex-col bg-black/95"
           role="dialog"
@@ -102,10 +129,12 @@ export default function ProductGallery({
             onClick={(e) => e.stopPropagation()}
           >
             <span className="text-sm">
-              {open + 1} / {images.length}
+              {open + 1} / {slides.length}
             </span>
             <span className="hidden text-xs text-white/60 sm:block">
-              Clique na foto para dar zoom
+              {current.kind === "image"
+                ? "Clique na foto para dar zoom"
+                : "Vídeo do produto"}
             </span>
             <button
               type="button"
@@ -121,30 +150,41 @@ export default function ProductGallery({
             className="relative flex flex-1 items-center justify-center overflow-hidden px-12"
             onClick={(e) => e.stopPropagation()}
           >
-            {images.length > 1 && (
+            {slides.length > 1 && (
               <button
                 type="button"
                 onClick={() => step(-1)}
-                aria-label="Foto anterior"
+                aria-label="Anterior"
                 className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-2xl leading-none text-white transition hover:bg-white/20"
               >
                 ‹
               </button>
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={images[open]}
-              alt={`${title} — foto ${open + 1}`}
-              onClick={() => setZoomed((z) => !z)}
-              className={`max-h-full max-w-full rounded-lg object-contain transition-transform duration-200 ${
-                zoomed ? "scale-150 cursor-zoom-out" : "cursor-zoom-in"
-              }`}
-            />
-            {images.length > 1 && (
+            {current.kind === "video" ? (
+              <video
+                src={current.src}
+                controls
+                autoPlay
+                playsInline
+                className="max-h-full max-w-full rounded-lg bg-black object-contain"
+                aria-label={`Vídeo de ${title}`}
+              />
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={current.src}
+                alt={`${title} — foto ${open + 1}`}
+                onClick={() => setZoomed((z) => !z)}
+                className={`max-h-full max-w-full rounded-lg object-contain transition-transform duration-200 ${
+                  zoomed ? "scale-150 cursor-zoom-out" : "cursor-zoom-in"
+                }`}
+              />
+            )}
+            {slides.length > 1 && (
               <button
                 type="button"
                 onClick={() => step(1)}
-                aria-label="Próxima foto"
+                aria-label="Próximo"
                 className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-2xl leading-none text-white transition hover:bg-white/20"
               >
                 ›
@@ -152,30 +192,38 @@ export default function ProductGallery({
             )}
           </div>
 
-          {images.length > 1 && (
+          {slides.length > 1 && (
             <div
               className="flex justify-center gap-2 overflow-x-auto px-4 py-4"
               onClick={(e) => e.stopPropagation()}
             >
-              {images.map((url, i) => (
+              {slides.map((slide, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => goTo(i)}
-                  aria-label={`Ver foto ${i + 1}`}
+                  aria-label={
+                    slide.kind === "video" ? "Ver vídeo" : `Ver foto ${i + 1}`
+                  }
                   className={`shrink-0 rounded-md ring-2 transition ${
                     i === open
                       ? "ring-amber-400"
                       : "opacity-60 ring-transparent hover:opacity-100"
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={url}
-                    alt=""
-                    className="h-14 w-14 rounded-md object-cover"
-                    loading="lazy"
-                  />
+                  {slide.kind === "video" ? (
+                    <span className="flex h-14 w-14 items-center justify-center rounded-md bg-slate-800 text-lg text-white">
+                      ▶
+                    </span>
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={slide.src}
+                      alt=""
+                      className="h-14 w-14 rounded-md object-cover"
+                      loading="lazy"
+                    />
+                  )}
                 </button>
               ))}
             </div>

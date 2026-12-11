@@ -1,10 +1,31 @@
 import Link from "next/link";
 
-import { cartCount, readCart } from "@/lib/cart";
+import { readCart } from "@/lib/cart";
+import { db } from "@/lib/db";
 
-/** Link do carrinho com ícone pixel art e a contagem de itens (lê o cookie no servidor). */
-export default function CartLink() {
-  const count = cartCount(readCart());
+/**
+ * Link do carrinho com ícone pixel art e a contagem de itens.
+ * A contagem considera SOMENTE produtos ACTIVE (compráveis agora):
+ * itens de produtos que saíram de estoque continuam no cookie, mas
+ * não aparecem na página do carrinho — contar eles aqui fazia o selo
+ * mostrar itens num carrinho "vazio" (bug corrigido em 2026-12-11).
+ */
+export default async function CartLink() {
+  const items = readCart();
+  let count = 0;
+  if (items.length > 0) {
+    const active = await db.marketplaceProduct.findMany({
+      where: {
+        id: { in: items.map((i) => i.productId) },
+        status: "ACTIVE",
+      },
+      select: { id: true },
+    });
+    const ok = new Set(active.map((p) => p.id));
+    count = items
+      .filter((i) => ok.has(i.productId))
+      .reduce((acc, i) => acc + i.qty, 0);
+  }
   return (
     <Link
       href="/carrinho"

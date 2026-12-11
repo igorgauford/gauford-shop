@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import CartPrune from "@/components/shop/CartPrune";
 import ShopHeader from "@/components/shop/ShopHeader";
 import SiteFooter from "@/components/shop/SiteFooter";
 import { brl } from "@/components/shop/ProductMiniCard";
@@ -38,6 +39,7 @@ export default async function CartPage() {
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
       <ShopHeader />
+      {items.length > lines.length && <CartPrune />}
       <main className="mx-auto max-w-6xl px-4 pb-16">
         <h1 className="mt-4 text-3xl font-bold">Seu carrinho</h1>
 

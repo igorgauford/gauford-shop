@@ -120,6 +120,7 @@ model MarketplaceProduct {
   title             String
   description       String?
   imageUrl          String?
+  videoUrl          String?
   brand             String?
   specs             Json?
   externalProof     Json?

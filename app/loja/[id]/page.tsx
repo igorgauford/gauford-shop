@@ -124,7 +124,11 @@ export default async function ProductPage({
 
         <div className="mt-4 grid gap-6 rounded-xl bg-white p-5 text-slate-900 shadow md:grid-cols-2">
           <div>
-            <ProductGallery images={gallery} title={product.title} />
+            <ProductGallery
+              images={gallery}
+              title={product.title}
+              videoUrl={product.videoUrl}
+            />
           </div>
 
           <div>

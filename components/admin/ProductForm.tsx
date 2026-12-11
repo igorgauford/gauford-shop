@@ -105,6 +105,10 @@ export default function ProductForm({
         URL da imagem principal
         <input name="imageUrl" type="url" defaultValue={p?.imageUrl || ""} className={inputCls} placeholder="https://…" />
       </label>
+      <label className="block text-sm font-medium sm:col-span-2">
+        URL do vídeo do produto (opcional — aparece como primeiro item da galeria)
+        <input name="videoUrl" type="url" defaultValue={p?.videoUrl || ""} className={inputCls} placeholder="https://…" />
+      </label>
       <label className="block text-sm font-medium">
         Marca
         <input name="brand" defaultValue={p?.brand || ""} className={inputCls} placeholder="Ex.: Samsung" />

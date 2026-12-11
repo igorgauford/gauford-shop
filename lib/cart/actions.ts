@@ -99,6 +99,29 @@ export async function updateCartQty(formData: FormData) {
   redirect("/carrinho");
 }
 
+/**
+ * Remove do cookie os itens cujos produtos não estão ACTIVE
+ * (saíram de estoque, foram pausados etc.). Chamado pela página
+ * do carrinho quando o cookie tem itens que não são exibidos.
+ */
+export async function pruneCart() {
+  const items = readCart();
+  if (items.length === 0) return;
+  const active = await db.marketplaceProduct.findMany({
+    where: {
+      id: { in: items.map((i) => i.productId) },
+      status: "ACTIVE",
+    },
+    select: { id: true },
+  });
+  const ok = new Set(active.map((p) => p.id));
+  const kept = items.filter((i) => ok.has(i.productId));
+  if (kept.length !== items.length) {
+    writeCart(kept);
+    revalidatePath("/carrinho");
+  }
+}
+
 /** Remove um item do carrinho. */
 export async function removeCartItem(formData: FormData) {
   const productId = Number(formData.get("productId"));
