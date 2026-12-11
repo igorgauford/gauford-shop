@@ -128,6 +128,8 @@ model MarketplaceProduct {
   variantName       String?
   colors            Json?
   optionImages      Json?
+  groupLabel        String?
+  groupOrder        Int                      @default(999)
   categoryId        Int?
   categoryRef       Category?                @relation(fields: [categoryId], references: [id])
   featured          Boolean                  @default(false)

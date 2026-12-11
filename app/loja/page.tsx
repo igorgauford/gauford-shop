@@ -101,10 +101,16 @@ export default async function LojaPage({
   } else if (ordenar === "novidades" || searchParams.novidades) {
     products = [...products].sort((a, b) => timeOf(b.createdAt) - timeOf(a.createdAt));
   } else {
+    // Padrão da loja (pedido do Igor, 2026-12-11): produtos agrupados por
+    // tipo dentro da categoria — todos os teclados juntos, depois todos os
+    // monitores etc. Ordem: categoria (na visão geral) → ordem do grupo →
+    // nome do grupo → título. Sem grupo = vai pro fim da categoria.
     products = [...products].sort(
       (a, b) =>
-        Number(b.featured) - Number(a.featured) ||
-        timeOf(b.updatedAt) - timeOf(a.updatedAt),
+        (a.categoryRef?.name || "").localeCompare(b.categoryRef?.name || "") ||
+        (a.groupOrder ?? 999) - (b.groupOrder ?? 999) ||
+        (a.groupLabel || "￿").localeCompare(b.groupLabel || "￿") ||
+        a.title.localeCompare(b.title),
     );
   }
 

@@ -162,6 +162,25 @@ export default function ProductForm({
           placeholder='{"variants": {"Preto": "https://…"}, "colors": {"Azul": "https://…"}}'
         />
       </label>
+      <label className="block text-sm font-medium">
+        Grupo/tipo (organização na loja — ex.: Teclados, Monitores)
+        <input
+          name="groupLabel"
+          defaultValue={p?.groupLabel || ""}
+          className={inputCls}
+          placeholder="Produtos do mesmo grupo aparecem juntos na categoria"
+        />
+      </label>
+      <label className="block text-sm font-medium">
+        Ordem do grupo na categoria
+        <input
+          name="groupOrder"
+          type="number"
+          defaultValue={p?.groupOrder ?? 999}
+          className={inputCls}
+          placeholder="Menor = aparece antes (padrão 999)"
+        />
+      </label>
       <label className="block text-sm font-medium sm:col-span-2">
         Especificações (uma por linha, no formato “Chave: Valor”)
         <textarea

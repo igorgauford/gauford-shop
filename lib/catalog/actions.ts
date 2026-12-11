@@ -189,6 +189,8 @@ export async function saveProduct(formData: FormData) {
     variantName: String(formData.get("variantName") || "").trim() || null,
     colors: colors.length > 0 ? colors : Prisma.DbNull,
     optionImages,
+    groupLabel: String(formData.get("groupLabel") || "").trim() || null,
+    groupOrder: parseIntOrNull(formData.get("groupOrder")) ?? 999,
     specs: Object.keys(specs).length > 0 ? specs : undefined,
     categoryId: parseIntOrNull(formData.get("categoryId")),
     featured: formData.get("featured") === "on",
