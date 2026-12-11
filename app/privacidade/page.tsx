@@ -86,7 +86,7 @@ export default function PrivacidadePage() {
         Você pode pedir a confirmação, o acesso, a correção e a exclusão dos
         seus dados pessoais, além da revogação de consentimentos. É só abrir um
         chamado na página de Atendimento ou escrever para
-        igorgauford@gmail.com. Respondemos dentro dos prazos da LGPD.
+        suporte@gauford.com.br. Respondemos dentro dos prazos da LGPD.
       </p>
       <h2>Segurança</h2>
       <ul>

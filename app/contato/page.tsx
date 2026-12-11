@@ -23,10 +23,10 @@ export default function ContatoPage() {
       <h2>E-mail</h2>
       <p>
         <a
-          href="mailto:igorgauford@gmail.com"
+          href="mailto:suporte@gauford.com.br"
           className="font-semibold text-emerald-400 underline"
         >
-          igorgauford@gmail.com
+          suporte@gauford.com.br
         </a>
       </p>
       <h2>Instagram</h2>
