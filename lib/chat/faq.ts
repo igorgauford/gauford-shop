@@ -218,7 +218,7 @@ export const FAQ: FaqEntry[] = [
 ];
 
 export const GREETING_ANSWER =
-  "Olá! Sou o assistente da Gauford Shop. Posso te ajudar com pagamentos, prazos de entrega, rastreio, trocas e mais. Toque numa opção abaixo ou escreva sua dúvida.";
+  "Oi! Eu sou o Gau, o coala da Gauford Shop. 🐨 Me diz o que você procura — produto, preço, prazo, rastreio, troca — que eu te ajudo na hora. Pode tocar numa opção abaixo ou escrever sua dúvida.";
 
 export const FALLBACK_ANSWER =
   "Essa eu não consigo responder por aqui. Mas o suporte resolve pra você: abre um chamado na página de Suporte ou escreve pra suporte@gauford.com.br — o atendimento responde em dias úteis, normalmente no mesmo dia.";
