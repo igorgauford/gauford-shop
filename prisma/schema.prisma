@@ -122,6 +122,7 @@ model MarketplaceProduct {
   imageUrl          String?
   brand             String?
   specs             Json?
+  externalProof     Json?
   categoryId        Int?
   categoryRef       Category?                @relation(fields: [categoryId], references: [id])
   featured          Boolean                  @default(false)
