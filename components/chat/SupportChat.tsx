@@ -220,11 +220,15 @@ export default function SupportChat() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? "Fechar o chat" : "Abrir o chat"}
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-emerald-500 py-2 pl-2 pr-5 font-bold text-white shadow-lg ring-1 ring-emerald-300/40 hover:bg-emerald-400"
+        aria-label={open ? "Fechar o chat" : "Falar com o Gau, o coala da Gauford"}
+        className="fixed bottom-4 right-4 z-50 rounded-full shadow-2xl transition-transform hover:scale-105"
       >
-        <KoalaAvatar size={36} />
-        <span className="text-sm">Falar com o Gau</span>
+        <span className="relative block rounded-full ring-4 ring-emerald-500">
+          <KoalaAvatar size={60} />
+          <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-md bg-[#0a1120] px-1.5 py-px text-[10px] font-bold leading-tight text-white ring-1 ring-white/50">
+            IA
+          </span>
+        </span>
       </button>
     </>
   );
