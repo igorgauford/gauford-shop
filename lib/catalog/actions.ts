@@ -161,6 +161,20 @@ export async function saveProduct(formData: FormData) {
     .split(",")
     .map((v) => v.trim())
     .filter((v) => v.length > 0);
+  // Fotos por opção (JSON): { "variants": { "Rótulo": "url" },
+  // "colors": { "Cor": "url" } } — a galeria mostra a foto da opção
+  // clicada. JSON inválido ou vazio = sem fotos por opção.
+  let optionImages: Prisma.InputJsonValue | typeof Prisma.DbNull =
+    Prisma.DbNull;
+  const optionImagesRaw = String(formData.get("optionImages") || "").trim();
+  if (optionImagesRaw) {
+    try {
+      const parsed: unknown = JSON.parse(optionImagesRaw);
+      if (parsed && typeof parsed === "object") optionImages = parsed;
+    } catch {
+      optionImages = Prisma.DbNull;
+    }
+  }
 
   const data = {
     supplierId,
@@ -174,6 +188,7 @@ export async function saveProduct(formData: FormData) {
     variants: variants.length > 0 ? variants : Prisma.DbNull,
     variantName: String(formData.get("variantName") || "").trim() || null,
     colors: colors.length > 0 ? colors : Prisma.DbNull,
+    optionImages,
     specs: Object.keys(specs).length > 0 ? specs : undefined,
     categoryId: parseIntOrNull(formData.get("categoryId")),
     featured: formData.get("featured") === "on",

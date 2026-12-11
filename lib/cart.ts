@@ -28,6 +28,34 @@ export function parseColors(raw: unknown): string[] {
     .filter((v) => v.length > 0);
 }
 
+export type OptionImages = {
+  variants: Record<string, string>;
+  colors: Record<string, string>;
+};
+
+/**
+ * Normaliza o JSON de fotos por opção do produto:
+ * { variants: { "Rótulo": "url" }, colors: { "Cor": "url" } }.
+ * Usado para a galeria mostrar a foto da cor/modelo clicado.
+ */
+export function parseOptionImages(raw: unknown): OptionImages {
+  const out: OptionImages = { variants: {}, colors: {} };
+  if (!raw || typeof raw !== "object") return out;
+  const src = raw as Record<string, unknown>;
+  for (const key of ["variants", "colors"] as const) {
+    const group = src[key];
+    if (!group || typeof group !== "object") continue;
+    for (const [label, url] of Object.entries(
+      group as Record<string, unknown>,
+    )) {
+      if (typeof url === "string" && url.length > 0 && label.trim()) {
+        out[key][label.trim()] = url;
+      }
+    }
+  }
+  return out;
+}
+
 /** Lê o carrinho do cookie (somente servidor). */
 export function readCart(): CartItem[] {
   try {

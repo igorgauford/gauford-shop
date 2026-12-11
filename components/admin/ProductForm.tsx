@@ -151,6 +151,18 @@ export default function ProductForm({
         />
       </label>
       <label className="block text-sm font-medium sm:col-span-2">
+        Fotos por opção (JSON — a galeria mostra a foto da cor/modelo clicado)
+        <textarea
+          name="optionImages"
+          rows={3}
+          defaultValue={
+            p?.optionImages ? JSON.stringify(p.optionImages) : ""
+          }
+          className={inputCls}
+          placeholder='{"variants": {"Preto": "https://…"}, "colors": {"Azul": "https://…"}}'
+        />
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">
         Especificações (uma por linha, no formato “Chave: Valor”)
         <textarea
           name="specs"

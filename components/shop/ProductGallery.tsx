@@ -14,14 +14,21 @@ export default function ProductGallery({
   images,
   title,
   videoUrl,
+  extraImages,
 }: {
   images: string[];
   title: string;
   videoUrl?: string | null;
+  /** Fotos das opções (cor/modelo) que ainda não estão na galeria. */
+  extraImages?: string[];
 }) {
+  const allImages = [...images];
+  for (const url of extraImages ?? []) {
+    if (url && !allImages.includes(url)) allImages.push(url);
+  }
   const slides: Slide[] = [
     ...(videoUrl ? [{ kind: "video" as const, src: videoUrl }] : []),
-    ...images.map((src) => ({ kind: "image" as const, src })),
+    ...allImages.map((src) => ({ kind: "image" as const, src })),
   ];
 
   const [open, setOpen] = useState<number | null>(null);
@@ -76,10 +83,17 @@ export default function ProductGallery({
 
   return (
     <div>
-      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+      <div
+        id="product-gallery"
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2"
+      >
         {slides.map((slide, i) =>
           slide.kind === "video" ? (
-            <div key={i} className="w-full shrink-0 snap-center">
+            <div
+              key={i}
+              data-src={slide.src}
+              className="w-full shrink-0 snap-center"
+            >
               <video
                 src={slide.src}
                 controls
@@ -93,6 +107,7 @@ export default function ProductGallery({
             <button
               key={i}
               type="button"
+              data-src={slide.src}
               onClick={() => goTo(i)}
               aria-label={`Ampliar foto ${i + 1}`}
               className="w-full shrink-0 cursor-zoom-in snap-center"
@@ -111,8 +126,8 @@ export default function ProductGallery({
       {slides.length > 1 && (
         <p className="mt-1 text-center text-xs text-slate-400">
           {videoUrl
-            ? `Arraste para ver o vídeo e as ${images.length} fotos`
-            : `Arraste para ver as ${images.length} fotos`}
+            ? `Arraste para ver o vídeo e as ${allImages.length} fotos`
+            : `Arraste para ver as ${allImages.length} fotos`}
         </p>
       )}
 

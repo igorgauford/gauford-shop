@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 
 import ShopHeader from "@/components/shop/ShopHeader";
 import ProductGallery from "@/components/shop/ProductGallery";
+import OptionImageSync from "@/components/shop/OptionImageSync";
 import ProductMiniCard, { brl } from "@/components/shop/ProductMiniCard";
 import SiteFooter from "@/components/shop/SiteFooter";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { createReview, toggleFavorite } from "@/lib/shop/actions";
 import { addToCart } from "@/lib/cart/actions";
-import { parseColors, parseVariants } from "@/lib/cart";
+import { parseColors, parseOptionImages, parseVariants } from "@/lib/cart";
 import {
   PIX_DISCOUNT_PERCENT,
   pixPriceCents,
@@ -59,6 +60,11 @@ export default async function ProductPage({
 
   const sizes = parseVariants(product.variants);
   const colors = parseColors(product.colors);
+  const optionImages = parseOptionImages(product.optionImages);
+  const optionImageUrls = [
+    ...Object.values(optionImages.variants),
+    ...Object.values(optionImages.colors),
+  ];
 
   type ExternalProof = {
     source?: string;
@@ -128,7 +134,14 @@ export default async function ProductPage({
               images={gallery}
               title={product.title}
               videoUrl={product.videoUrl}
+              extraImages={optionImageUrls}
             />
+            {optionImageUrls.length > 0 && (
+              <OptionImageSync
+                variants={optionImages.variants}
+                colors={optionImages.colors}
+              />
+            )}
           </div>
 
           <div>
