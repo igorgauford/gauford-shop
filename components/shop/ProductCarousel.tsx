@@ -36,7 +36,7 @@ function VitrineCard({ item }: { item: ProductCarouselItem }) {
           <img
             src={item.imageUrl}
             alt={item.title}
-            className="h-36 w-full object-cover"
+            className="h-36 w-full bg-white object-contain p-2"
             loading="lazy"
           />
         ) : (

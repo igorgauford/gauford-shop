@@ -363,7 +363,7 @@ export default async function LojaPage({
                     <img
                       src={p.imageUrl}
                       alt={p.title}
-                      className="h-40 w-full object-cover"
+                      className="h-40 w-full bg-white object-contain p-2"
                       loading="lazy"
                     />
                   ) : (

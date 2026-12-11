@@ -64,7 +64,7 @@ function LaunchCard({ product }: { product: SectionProduct }) {
         <img
           src={product.imageUrl}
           alt={product.title}
-          className="h-full w-32 shrink-0 object-cover sm:w-44"
+          className="h-full w-32 shrink-0 bg-white object-contain p-2 sm:w-44"
           loading="lazy"
         />
       ) : (
@@ -318,7 +318,7 @@ export default async function Home() {
                       <img
                         src={b.imageUrl}
                         alt={b.title}
-                        className="h-36 w-full object-cover"
+                        className="h-36 w-full bg-white object-contain p-2"
                         loading="lazy"
                       />
                     ) : null}

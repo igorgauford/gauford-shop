@@ -34,7 +34,7 @@ export default function ProductMiniCard({ product }: { product: CardProduct }) {
         <img
           src={product.imageUrl}
           alt={product.title}
-          className="h-36 w-full object-cover"
+          className="h-36 w-full bg-white object-contain p-2"
           loading="lazy"
         />
       ) : (

@@ -116,7 +116,7 @@ export default function ProductGallery({
               <img
                 src={slide.src}
                 alt={`${title} — foto ${i + 1}`}
-                className="max-h-96 w-full rounded-lg object-cover"
+                className="max-h-96 w-full rounded-lg bg-white object-contain"
                 loading={i === 0 ? "eager" : "lazy"}
               />
             </button>
@@ -235,7 +235,7 @@ export default function ProductGallery({
                     <img
                       src={slide.src}
                       alt=""
-                      className="h-14 w-14 rounded-md object-cover"
+                      className="h-14 w-14 rounded-md bg-white object-contain"
                       loading="lazy"
                     />
                   )}

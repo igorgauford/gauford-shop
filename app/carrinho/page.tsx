@@ -64,7 +64,7 @@ export default async function CartPage() {
                     <img
                       src={product!.imageUrl}
                       alt={product!.title}
-                      className="h-20 w-20 shrink-0 rounded-lg object-cover"
+                      className="h-20 w-20 shrink-0 rounded-lg bg-white object-contain p-1"
                     />
                   ) : (
                     <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-3xl">

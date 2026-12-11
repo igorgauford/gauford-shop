@@ -114,7 +114,7 @@ export default async function ComparePage({
                         <img
                           src={p.imageUrl}
                           alt={p.title}
-                          className="h-28 w-full rounded-lg object-cover"
+                          className="h-28 w-full rounded-lg bg-white object-contain p-1"
                         />
                       ) : (
                         <div className="flex h-28 w-full items-center justify-center rounded-lg bg-slate-200 text-3xl">
