@@ -32,12 +32,6 @@ export default function TrocasPage() {
         do seu banco. Pedidos pagos e ainda não despachados podem ser
         cancelados com reembolso integral.
       </p>
-      <h2>Produtos digitais (Kakele Coins)</h2>
-      <p>
-        Coins já creditadas na conta do jogo não podem ser devolvidas. Se as
-        coins não forem entregues por erro nosso, você recebe o reembolso
-        integral ou o crédito refeito, à sua escolha.
-      </p>
     </InstitutionalPage>
   );
 }

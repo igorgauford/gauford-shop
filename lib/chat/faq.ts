@@ -57,7 +57,7 @@ export const FAQ: FaqEntry[] = [
       "formas de pagamento",
     ],
     answer:
-      "Na loja, o pagamento é por Pix pelo PagBank, com confirmação rápida. Na página de Coins, valem as formas mostradas lá no momento da compra.",
+      "Na loja, o pagamento é por Pix pelo PagBank, com confirmação rápida.",
     actions: [{ label: "Ver a loja", href: "/loja" }],
   },
   {
@@ -161,14 +161,6 @@ export const FAQ: FaqEntry[] = [
     actions: SUPPORT_ACTIONS,
   },
   {
-    id: "coins",
-    chip: "Kakele Coins",
-    keywords: ["coins", "coin", "kakele", "moeda do jogo", "moedas"],
-    answer:
-      "As Kakele Coins são um produto digital: a entrega é feita dentro do jogo, conforme as instruções da página de Coins, após a confirmação do pagamento. Coins já creditadas na conta do jogo não podem ser devolvidas; se não forem entregues por erro nosso, você escolhe entre o reembolso integral ou o crédito refeito.",
-    actions: [{ label: "Página de Coins", href: "/coins" }],
-  },
-  {
     id: "conta",
     chip: "Precisa de conta?",
     keywords: [
@@ -226,7 +218,7 @@ export const FAQ: FaqEntry[] = [
 ];
 
 export const GREETING_ANSWER =
-  "Olá! Sou o assistente da Gauford Shop. Posso te ajudar com pagamentos, prazos de entrega, rastreio, trocas, Kakele Coins e mais. Toque numa opção abaixo ou escreva sua dúvida.";
+  "Olá! Sou o assistente da Gauford Shop. Posso te ajudar com pagamentos, prazos de entrega, rastreio, trocas e mais. Toque numa opção abaixo ou escreva sua dúvida.";
 
 export const FALLBACK_ANSWER =
   "Essa eu não consigo responder por aqui. Mas o suporte resolve pra você: abre um chamado na página de Suporte ou escreve pra suporte@gauford.com.br — o atendimento responde em dias úteis, normalmente no mesmo dia.";

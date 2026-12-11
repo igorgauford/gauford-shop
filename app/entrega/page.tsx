@@ -38,12 +38,6 @@ export default function EntregaPage() {
         produto não for entregue, você escolhe entre reposição, crédito na loja
         ou reembolso.
       </p>
-      <h2>Kakele Coins</h2>
-      <p>
-        As Kakele Coins são um produto digital: a entrega é feita no jogo,
-        conforme as instruções da página de Coins, após a confirmação do
-        pagamento.
-      </p>
     </InstitutionalPage>
   );
 }

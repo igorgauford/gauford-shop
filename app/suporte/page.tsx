@@ -13,7 +13,7 @@ const FAQ = [
   },
   {
     q: "Quais formas de pagamento são aceitas?",
-    a: "Na loja do marketplace, o pagamento é por Pix (PagBank). Na página de Coins, valem as formas mostradas lá no momento da compra.",
+    a: "Na loja, o pagamento é por Pix (PagBank).",
   },
   {
     q: "Qual é o prazo de entrega?",

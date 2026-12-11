@@ -11,7 +11,7 @@ export default function TermosPage() {
       </p>
       <h2>1. A loja</h2>
       <p>
-        A Gauford Gaming Shop vende Kakele Coins e produtos de fornecedores
+        A Gauford Gaming Shop vende produtos de fornecedores
         parceiros selecionados. Cada produto mostra preço, disponibilidade e
         prazo estimado de entrega antes da compra.
       </p>

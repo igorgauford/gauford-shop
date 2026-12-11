@@ -12,8 +12,8 @@ export default function AboutPage() {
 
         <div className="mt-6 space-y-4 rounded-xl bg-slate-900/70 p-6 text-sm leading-relaxed text-slate-200">
           <p>
-            A <strong>Gauford Gaming Shop</strong> é a loja do Gauford: nasceu vendendo Kakele
-            Coins para a comunidade do jogo e cresceu para um marketplace completo, com produtos
+            A <strong>Gauford Gaming Shop</strong> é a loja do Gauford: nasceu na
+            comunidade gamer e cresceu para um marketplace completo, com produtos
             de fornecedores parceiros selecionados — sempre com o mesmo cuidado de quem joga e
             conhece a comunidade.
           </p>

@@ -19,7 +19,7 @@ interface Message {
   actions?: FaqAction[];
 }
 
-const CHIP_IDS = ["pagamento", "prazo", "rastreio", "troca", "coins", "suporte"];
+const CHIP_IDS = ["pagamento", "prazo", "rastreio", "troca", "suporte"];
 
 function ChatBubbleIcon() {
   return (
