@@ -30,7 +30,7 @@ export default function ProductsContainer() {
         <div className="absolute top-0 z-10 flex w-64 cursor-pointer items-center justify-center lg:relative lg:w-72">
           <Image unoptimized
             className="pointer-events-none drop-shadow-xl"
-            src="/logo.png"
+            src="/logo-nova.png"
             width={979}
             height={630}
             quality={100}
