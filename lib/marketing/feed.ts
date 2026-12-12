@@ -44,7 +44,9 @@ export async function getFeedProducts(): Promise<FeedProduct[]> {
   const products = await db.marketplaceProduct.findMany({
     where: {
       status: "ACTIVE",
-      NOT: { stock: 0 },
+      // stock NULL = estoque não controlado (disponível); stock 0 = fora.
+      // (NOT {stock: 0} excluiria os NULLs pela semântica do SQL.)
+      OR: [{ stock: null }, { stock: { gt: 0 } }],
       imageUrl: { not: null },
     },
     include: { categoryRef: { select: { name: true } } },
