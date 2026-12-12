@@ -134,11 +134,7 @@ export default async function ComparePage({
                 ))}
                 {row("Categoria", (p) => p.categoryRef?.name || "—")}
                 {row("Marca", (p) => p.brand || "—")}
-                {row("Prazo de entrega", (p) =>
-                  p.estimatedDays != null
-                    ? `${p.estimatedDays} dias úteis`
-                    : "—",
-                )}
+                {row("Prazo de entrega", () => "Calculado pelo CEP")}
                 {row("Estoque", (p) =>
                   p.stock == null
                     ? "Sob consulta"

@@ -45,6 +45,16 @@ export async function saveSupplier(formData: FormData) {
   const fixedFeeCents = parseReaisToCents(
     String(formData.get("fixedFee") || ""),
   );
+  const dispatchRaw = Number(String(formData.get("dispatchDays") || "2"));
+  const dispatchDays = Number.isFinite(dispatchRaw)
+    ? Math.max(0, Math.min(30, Math.trunc(dispatchRaw)))
+    : 2;
+  const UFS = new Set([
+    "AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA",
+    "PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO","EX",
+  ]);
+  const originRaw = String(formData.get("originUf") || "SP").toUpperCase();
+  const originUf = UFS.has(originRaw) ? originRaw : "SP";
   const active = formData.get("active") === "on";
 
   const credentials = String(formData.get("credentials") || "").trim();
@@ -59,6 +69,8 @@ export async function saveSupplier(formData: FormData) {
         ? marginPercent
         : null,
     fixedFeeCents,
+    dispatchDays,
+    originUf,
     active,
   };
   // Credenciais só são regravadas se o campo vier preenchido;

@@ -12,6 +12,7 @@ import { createReview, toggleFavorite } from "@/lib/shop/actions";
 import { addToCart } from "@/lib/cart/actions";
 import { parseColors, parseOptionImages, parseVariants } from "@/lib/cart";
 import PriceInfo, { StockBadge } from "@/components/shop/PriceInfo";
+import DeliveryEstimator from "@/components/shop/DeliveryEstimator";
 import { oldPriceOf } from "@/lib/shop/queries";
 
 export const dynamic = "force-dynamic";
@@ -179,12 +180,7 @@ export default async function ProductPage({
                 )}
               </p>
             )}
-            {product.estimatedDays != null && (
-              <p className="mt-1 text-sm text-slate-500">
-                Entrega estimada: {product.estimatedDays} dias úteis após a
-                confirmação do pagamento
-              </p>
-            )}
+            <DeliveryEstimator productId={product.id} />
             {product.stock != null &&
               (outOfStock ? (
                 <p className="mt-1 text-sm text-slate-500">

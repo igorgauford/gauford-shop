@@ -404,11 +404,9 @@ export default async function LojaPage({
                         }
                       />
                     </div>
-                    {p.estimatedDays != null && (
-                      <p className="mt-1 text-xs text-slate-500">
-                        Entrega estimada: {p.estimatedDays} dias úteis
-                      </p>
-                    )}
+                    <p className="mt-1 text-xs text-slate-500">
+                      Prazo de entrega calculado pelo CEP
+                    </p>
                     <StockBadge stock={p.stock} className="mb-1 mt-2" />
                   </div>
                 </Link>

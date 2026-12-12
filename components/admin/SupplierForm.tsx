@@ -91,6 +91,36 @@ export default function SupplierForm({
             placeholder="Ex.: 5,00"
           />
         </label>
+        <label className={labelCls}>
+          Dias úteis para postar (despacho)
+          <input
+            name="dispatchDays"
+            type="number"
+            min={0}
+            max={30}
+            defaultValue={s?.dispatchDays ?? 2}
+            className={inputCls}
+          />
+        </label>
+        <label className={labelCls}>
+          UF de onde despacha (origem)
+          <select
+            name="originUf"
+            defaultValue={s?.originUf ?? "SP"}
+            className={inputCls}
+          >
+            {[
+              "AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT",
+              "PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP",
+              "TO",
+            ].map((uf) => (
+              <option key={uf} value={uf}>
+                {uf}
+              </option>
+            ))}
+            <option value="EX">EX — Internacional</option>
+          </select>
+        </label>
       </div>
       <label className={`${labelCls} mt-4`}>
         Credenciais (token/chave de API)

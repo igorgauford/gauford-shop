@@ -12,6 +12,7 @@ import { getValidCustomerSession } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
 import { pagbankEnv } from "@/lib/payment/pagbank";
 import { nupayEnabled } from "@/lib/payment/nupay";
+import CheckoutDelivery from "@/components/checkout/CheckoutDelivery";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export default async function CheckoutPage({
 }) {
   const singleId = Number(searchParams.produto || 0);
   let lines: Line[] = [];
+  let deliveryItems: { dispatchDays: number; originUf: string }[] = [];
   // Compra direta (buy-now) de produto com tamanhos: a variante só é
   // aceita se for uma das cadastradas; sem variante válida, o checkout
   // mostra o seletor de tamanho em vez de seguir sem tamanho.
@@ -73,6 +75,9 @@ export default async function CheckoutPage({
   if (singleId) {
     const product = await db.marketplaceProduct.findUnique({
       where: { id: singleId },
+      include: {
+        supplier: { select: { dispatchDays: true, originUf: true } },
+      },
     });
     if (!product || product.status !== "ACTIVE") notFound();
     const qty = Math.max(1, Number(searchParams.qtd || 1) || 1);
@@ -99,16 +104,29 @@ export default async function CheckoutPage({
         ...(singleColor ? { color: singleColor } : {}),
       },
     ];
+    deliveryItems = [
+      {
+        dispatchDays: product.supplier?.dispatchDays ?? 2,
+        originUf: product.supplier?.originUf ?? "SP",
+      },
+    ];
   } else {
     const cart = readCart();
     if (cart.length === 0) redirect("/loja");
     const products = await db.marketplaceProduct.findMany({
       where: { id: { in: cart.map((i) => i.productId) } },
+      include: {
+        supplier: { select: { dispatchDays: true, originUf: true } },
+      },
     });
     const byId = new Map(products.map((p) => [p.id, p]));
     for (const item of cart) {
       const p = byId.get(item.productId);
       if (!p || p.status !== "ACTIVE") continue;
+      deliveryItems.push({
+        dispatchDays: p.supplier?.dispatchDays ?? 2,
+        originUf: p.supplier?.originUf ?? "SP",
+      });
       lines.push({
         id: p.id,
         title: `${p.title}${item.variant ? ` — Tamanho: ${item.variant}` : ""}${
@@ -313,6 +331,14 @@ export default async function CheckoutPage({
                     Cadastrar outro endereço
                   </Link>
                 </p>
+                <CheckoutDelivery
+                  addresses={addresses.map((a) => ({
+                    id: a.id,
+                    zip: a.zip,
+                    isDefault: a.isDefault,
+                  }))}
+                  items={deliveryItems}
+                />
                 <label className="block max-w-xs text-sm font-medium">
                   Cupom de desconto
                   <input name="coupon" className={`${inputCls} uppercase`} placeholder="Opcional" />
