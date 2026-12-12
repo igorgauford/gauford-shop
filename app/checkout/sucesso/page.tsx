@@ -144,6 +144,42 @@ export default async function CheckoutSuccessPage({
               forma de pagamento.
             </p>
           )}
+          {!paid &&
+            pay?.provider === "NOWPAYMENTS" &&
+            pay?.status === "PENDING" &&
+            pay?.redirectUrl && (
+              <div className="mt-5">
+                <p className="font-semibold">
+                  Falta pagar com criptomoedas:
+                </p>
+                <p className="mt-2 text-sm text-slate-600">
+                  Toque no botão para abrir a página segura da NOWPayments,
+                  escolher a moeda (Bitcoin, USDT, USDC e outras) e pagar da
+                  sua carteira ou exchange. A confirmação leva alguns
+                  minutos (tempo da rede) — depois é só recarregar esta
+                  página.
+                </p>
+                <a
+                  href={pay.redirectUrl}
+                  className="mt-3 inline-block rounded bg-[#0b1f3a] px-4 py-2 font-semibold text-white"
+                >
+                  Pagar com criptomoedas
+                </a>
+                {pay.expiresAt && (
+                  <p className="mt-2 text-sm text-slate-500">
+                    Você pode pagar até{" "}
+                    {pay.expiresAt.toLocaleString("pt-BR")}.
+                  </p>
+                )}
+              </div>
+            )}
+          {order.status === "CANCELLED" && pay?.provider === "NOWPAYMENTS" && (
+            <p className="mt-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+              O pagamento em criptomoedas não foi concluído (expirou ou
+              falhou), e este pedido foi cancelado. Você pode refazer a
+              compra escolhendo outra forma de pagamento.
+            </p>
+          )}
           {paid && (
             <p className="mt-4 rounded bg-green-50 px-3 py-2 text-sm text-green-700">
               Recebemos seu pagamento. Seu pedido entrou em processamento e o

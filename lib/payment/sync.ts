@@ -6,6 +6,7 @@ import {
   restoreStockAndCoupon,
 } from "@/lib/payment/effects";
 import { syncNupayOrderPayment } from "@/lib/payment/nupay-sync";
+import { syncNowpaymentsOrderPayment } from "@/lib/payment/nowpayments-sync";
 
 export { restoreStockAndCoupon } from "@/lib/payment/effects";
 
@@ -28,6 +29,10 @@ export async function syncOrderPayment(orderId: number): Promise<string> {
 
   if (payment.provider === "NUPAY") {
     return syncNupayOrderPayment(orderId);
+  }
+
+  if (payment.provider === "NOWPAYMENTS") {
+    return syncNowpaymentsOrderPayment(orderId);
   }
 
   if (!payment.providerOrderId) return "pagamento sem id no PagBank";

@@ -17,6 +17,10 @@ import {
   nupayEnabled,
   nupayEnv,
 } from "@/lib/payment/nupay";
+import {
+  createNowpaymentsInvoice,
+  nowpaymentsEnabled,
+} from "@/lib/payment/nowpayments";
 import { pixDiscountCents } from "@/lib/checkout/pix-discount";
 import { restoreStockAndCoupon, syncOrderPayment } from "@/lib/payment/sync";
 
@@ -53,7 +57,9 @@ export async function createMarketplaceOrder(formData: FormData) {
       ? "CREDIT_CARD"
       : payMethodRaw === "NUPAY" && nupayEnabled()
         ? "NUPAY"
-        : "PIX";
+        : payMethodRaw === "CRYPTO" && nowpaymentsEnabled()
+          ? "CRYPTO"
+          : "PIX";
 
   const back = singleId
     ? `/checkout?produto=${singleId}&qtd=${singleQty}${
@@ -313,7 +319,12 @@ export async function createMarketplaceOrder(formData: FormData) {
       },
       payments: {
         create: {
-          provider: payMethod === "NUPAY" ? "NUPAY" : "PAGBANK",
+          provider:
+            payMethod === "NUPAY"
+              ? "NUPAY"
+              : payMethod === "CRYPTO"
+                ? "NOWPAYMENTS"
+                : "PAGBANK",
           referenceId: code,
           method: payMethod,
           status: "PENDING",
@@ -370,8 +381,35 @@ export async function createMarketplaceOrder(formData: FormData) {
   ];
 
   let nupayRedirectUrl: string | undefined;
+  let cryptoRedirectUrl: string | undefined;
   try {
-    if (payMethod === "NUPAY") {
+    if (payMethod === "CRYPTO") {
+      const invoice = await createNowpaymentsInvoice({
+        reference: code,
+        amountCents: total,
+        ipnCallbackUrl: `${base}api/payment/nowpayments`,
+        successUrl: `${base}checkout/sucesso?pedido=${code}`,
+        cancelUrl: `${base}checkout/sucesso?pedido=${code}`,
+      });
+      await db.payment.update({
+        where: { id: order.payments[0].id },
+        data: {
+          providerOrderId: invoice.id,
+          redirectUrl: invoice.invoiceUrl,
+          // A invoice da NOWPayments aceita pagamento por até 7 dias.
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        },
+      });
+      await db.integrationLog.create({
+        data: {
+          supplierId: first.supplierId,
+          scope: "payment",
+          level: "INFO",
+          message: `Pedido ${code} criado (${lines.length} item(ns)); invoice NOWPayments criada, aguardando pagamento em cripto.`,
+        },
+      });
+      cryptoRedirectUrl = invoice.invoiceUrl;
+    } else if (payMethod === "NUPAY") {
       const callbackToken = (
         process.env.NUPAY_CALLBACK_TOKEN || token
       ).trim();
@@ -497,12 +535,15 @@ export async function createMarketplaceOrder(formData: FormData) {
           ? "cartao"
           : payMethod === "NUPAY"
             ? "nupay"
-            : "pagbank"
+            : payMethod === "CRYPTO"
+              ? "cripto"
+              : "pagbank"
       }`,
     );
   }
 
   if (!singleId) writeCart([]);
   if (nupayRedirectUrl) redirect(nupayRedirectUrl);
+  if (cryptoRedirectUrl) redirect(cryptoRedirectUrl);
   redirect(`/checkout/sucesso?pedido=${code}`);
 }
