@@ -57,6 +57,21 @@ export default async function LojaPage({
   const selected = searchParams.categoria
     ? allCategories.find((c) => c.slug === searchParams.categoria)
     : undefined;
+
+  // Item do menu que fica destacado (claro) conforme a página atual da loja.
+  const menuActive = searchParams.ofertas
+    ? "ofertas"
+    : searchParams.vendidos
+      ? "vendidos"
+      : searchParams.novidades
+        ? "novidades"
+        : searchParams.destaques
+          ? "tesouros"
+          : searchParams.categoria === "games"
+            ? "games"
+            : searchParams.categoria
+              ? "categorias"
+              : "loja";
   const selectedParent = selected
     ? selected.parentId
       ? allCategories.find((c) => c.id === selected.parentId)
@@ -174,7 +189,7 @@ export default async function LojaPage({
 
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
-      <ShopHeader active="loja" />
+      <ShopHeader active={menuActive} />
 
       <main className="mx-auto max-w-6xl px-4 pb-16">
         <h1 className="mt-4 text-3xl font-bold">

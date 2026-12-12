@@ -41,7 +41,7 @@ export default function PublicMenu({ active }: { active?: string }) {
           <span
             className={`transition duration-300 group-hover:scale-110 ${
               active === item.key
-                ? "drop-shadow-[0_0_10px_rgba(245,197,66,0.65)]"
+                ? "scale-110 drop-shadow-[0_0_10px_rgba(245,197,66,0.65)]"
                 : ""
             }`}
           >

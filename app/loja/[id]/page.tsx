@@ -119,7 +119,7 @@ export default async function ProductPage({
 
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
-      <ShopHeader active="loja" />
+      <ShopHeader active={product.categoryRef?.slug === "games" ? "games" : "loja"} />
 
       <main className="mx-auto max-w-6xl px-4 pb-16">
         <Link href="/loja" className="text-sm text-amber-400 hover:underline">
