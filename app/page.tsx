@@ -243,7 +243,7 @@ export default async function Home() {
         />
 
         {visibleCategories.length > 0 && (
-          <section className="mx-auto mt-12 max-w-6xl px-4">
+          <section id="categorias" className="mx-auto mt-12 max-w-6xl scroll-mt-6 px-4">
             <h2 className="text-xl font-bold sm:text-2xl">
               🧭 Categorias populares
             </h2>

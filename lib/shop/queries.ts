@@ -203,13 +203,62 @@ export const getAllActiveCategories = unstable_cache(
   cacheOpts,
 );
 
+/**
+ * Selecao enxuta para a LISTAGEM da loja: so os campos que o card usa.
+ * Antes a consulta trazia a linha inteira (descricao longa, externalProof
+ * com avaliacoes, specs etc.) dos ~700 produtos a cada navegacao — era a
+ * causa da lentidao ao abrir categorias e da sensacao de menu travado.
+ */
+const cardSelect = {
+  id: true,
+  title: true,
+  imageUrl: true,
+  salePriceCents: true,
+  brand: true,
+  categoryId: true,
+  stock: true,
+  featured: true,
+  groupLabel: true,
+  groupOrder: true,
+  createdAt: true,
+  categoryRef: { select: { name: true } },
+  priceHistory: {
+    orderBy: { createdAt: "desc" as const },
+    take: 2,
+    select: { salePriceCents: true },
+  },
+};
+
 /** Todos os produtos ACTIVE com os dados do card (pagina da loja filtra em memoria). */
 export const getAllActiveProducts = unstable_cache(
   async () =>
     db.marketplaceProduct.findMany({
       where: { status: "ACTIVE" },
-      include: includeCard,
+      select: cardSelect,
     }),
   ["catalog-products"],
+  cacheOpts,
+);
+
+/** Quantidade vendida por produto (pedidos nao cancelados), em cache. */
+async function soldQuantitiesQuery(): Promise<[number, number][]> {
+  const items = await db.orderItem.findMany({
+    select: {
+      productId: true,
+      quantity: true,
+      order: { select: { status: true } },
+    },
+  });
+  const sold = new Map<number, number>();
+  for (const it of items) {
+    if (it.order.status === "CANCELLED" || it.productId == null) continue;
+    sold.set(it.productId, (sold.get(it.productId) || 0) + it.quantity);
+  }
+  return Array.from(sold.entries());
+}
+
+export const getSoldQuantities = unstable_cache(
+  soldQuantitiesQuery,
+  ["catalog-sold-quantities"],
   cacheOpts,
 );

@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import {
   getAllActiveCategories,
   getAllActiveProducts,
+  getSoldQuantities,
   oldPriceOf,
 } from "@/lib/shop/queries";
 import PriceInfo, { StockBadge } from "@/components/shop/PriceInfo";
@@ -37,6 +38,7 @@ export default async function LojaPage({
     precoMin?: string;
     precoMax?: string;
     marca?: string;
+    limite?: string;
   };
 }) {
   // Catalogo vem do cache (tag "catalog", 60s): categorias e produtos
@@ -132,19 +134,10 @@ export default async function LojaPage({
   }
 
   // Mais vendidos: ordena pela quantidade vendida (pedidos não cancelados).
+  // A agregacao vem do cache do catalogo (antes era uma consulta ao banco
+  // sem cache a cada clique no menu Hot).
   if (ordenar === "vendidos") {
-    const items = await db.orderItem.findMany({
-      select: {
-        productId: true,
-        quantity: true,
-        order: { select: { status: true } },
-      },
-    });
-    const sold = new Map<number, number>();
-    for (const it of items) {
-      if (it.order.status === "CANCELLED" || it.productId == null) continue;
-      sold.set(it.productId, (sold.get(it.productId) || 0) + it.quantity);
-    }
+    const sold = new Map(await getSoldQuantities());
     products = [...products].sort(
       (a, b) => (sold.get(b.id) || 0) - (sold.get(a.id) || 0),
     );
@@ -162,6 +155,25 @@ export default async function LojaPage({
       return false;
     });
   }
+
+  // Paginacao leve: mostra 60 por vez (botao "Mostrar mais" soma 60).
+  // Antes a pagina desenhava TODOS os produtos de uma vez (~700 cards),
+  // deixando cada clique no menu/categoria muito lento.
+  const limite = Math.min(
+    Math.max(Number(searchParams.limite) || 60, 60),
+    720,
+  );
+  const totalFiltrados = products.length;
+  const visibleProducts = products.slice(0, limite);
+  const maisHref = (() => {
+    if (totalFiltrados <= limite) return null;
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(searchParams)) {
+      if (v && k !== "limite") sp.set(k, v);
+    }
+    sp.set("limite", String(limite + 60));
+    return `/loja?${sp.toString()}`;
+  })();
 
   const session = getCustomerSession();
   const favoriteIds = session
@@ -357,7 +369,7 @@ export default async function LojaPage({
           </p>
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((p) => (
+            {visibleProducts.map((p) => (
               <div
                 key={p.id}
                 className="relative flex flex-col overflow-hidden rounded-xl bg-white text-slate-900 shadow transition-transform hover:-translate-y-0.5"
@@ -437,6 +449,16 @@ export default async function LojaPage({
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {maisHref && (
+          <div className="mt-8 text-center">
+            <Link
+              href={maisHref}
+              className="inline-block rounded-full bg-amber-500 px-6 py-3 text-sm font-bold text-[#0b1f3a] transition hover:bg-amber-400"
+            >
+              Mostrar mais produtos ({visibleProducts.length} de {totalFiltrados})
+            </Link>
           </div>
         )}
       </main>
