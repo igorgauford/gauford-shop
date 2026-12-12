@@ -455,6 +455,7 @@ export default async function LojaPage({
           <div className="mt-8 text-center">
             <Link
               href={maisHref}
+              scroll={false}
               className="inline-block rounded-full bg-amber-500 px-6 py-3 text-sm font-bold text-[#0b1f3a] transition hover:bg-amber-400"
             >
               Mostrar mais produtos ({visibleProducts.length} de {totalFiltrados})
