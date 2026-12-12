@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import PurchaseConversion from "@/components/marketing/PurchaseConversion";
 import ShopHeader from "@/components/shop/ShopHeader";
 import { ORDER_STATUS_LABEL } from "@/lib/customer-auth";
 import { db } from "@/lib/db";
@@ -46,6 +47,7 @@ export default async function CheckoutSuccessPage({
 
   return (
     <div className="min-h-screen bg-[#0b1f3a] text-white">
+      <PurchaseConversion orderCode={order.code} totalCents={order.totalCents} paid={paid} />
       <ShopHeader active="pedidos" />
       <main className="mx-auto max-w-3xl px-4 pb-16">
         <h1 className="mt-4 text-3xl font-bold">

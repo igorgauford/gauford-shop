@@ -170,17 +170,20 @@ export function getPlatformStatus() {
   const metaPixel = !!process.env.NEXT_PUBLIC_META_PIXEL_ID;
   const tiktokPixel = !!process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID;
   const ga4 = !!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const googleAds = !!process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
   return [
     {
       key: "google",
       name: "Google Merchant Center / Google Ads",
       feedUrl: "/feed/google",
       feedFormat: "XML (RSS 2.0)",
-      pixel: ga4,
-      pixelLabel: "Google Analytics 4",
-      status: ga4
-        ? "Feed pronto e medição configurada — conta do Merchant Center ainda precisa ser conectada pelo responsável"
-        : "Feed pronto — aguardando criação da conta no Merchant Center e o ID de medição",
+      pixel: ga4 || googleAds,
+      pixelLabel: "Google Ads (conversão) / GA4",
+      status: googleAds
+        ? "Feed no ar e tag de conversão do Google Ads configurada (consentimento de marketing) — Merchant Center conectado e campanha em teste"
+        : ga4
+          ? "Feed pronto e medição configurada — conta do Merchant Center ainda precisa ser conectada pelo responsável"
+          : "Feed pronto — aguardando criação da conta no Merchant Center e o ID de medição",
     },
     {
       key: "meta",
