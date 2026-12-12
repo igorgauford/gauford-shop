@@ -481,6 +481,19 @@ export default async function MarketingPage() {
                   Máx. de usos (opcional)
                   <input name="maxUses" type="number" min={1} className={inputCls} />
                 </label>
+                <label className="block text-sm font-medium">
+                  Compra mínima em R$ (opcional)
+                  <input
+                    name="minSubtotal"
+                    inputMode="decimal"
+                    className={inputCls}
+                    placeholder="Ex.: 149,00"
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input name="firstOrderOnly" type="checkbox" />
+                  Só vale na primeira compra do cliente
+                </label>
               </div>
             </div>
             <button

@@ -71,6 +71,13 @@ export async function createCoupon(formData: FormData) {
       maxUses: String(formData.get("maxUses") || "")
         ? Number(formData.get("maxUses"))
         : null,
+      minSubtotalCents: String(formData.get("minSubtotal") || "")
+        ? Math.round(
+            Number(String(formData.get("minSubtotal")).replace(",", ".")) *
+              100,
+          )
+        : null,
+      firstOrderOnly: formData.get("firstOrderOnly") === "on",
     },
   });
   revalidatePath("/admin/marketing");

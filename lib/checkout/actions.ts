@@ -236,13 +236,36 @@ export async function createMarketplaceOrder(formData: FormData) {
       found &&
       found.active &&
       (!found.expiresAt || found.expiresAt >= new Date()) &&
-      (found.maxUses == null || found.usedCount < found.maxUses)
+      (found.maxUses == null || found.usedCount < found.maxUses) &&
+      (!found.minSubtotalCents || subtotal >= found.minSubtotalCents)
     ) {
-      discount =
-        found.type === "PERCENT"
-          ? Math.floor((subtotal * found.value) / 100)
-          : Math.min(found.value, subtotal);
-      coupon = { id: found.id, code: found.code };
+      let firstOrderOk = true;
+      if (found.firstOrderOnly) {
+        const previousPaid = await db.order.count({
+          where: {
+            customerId: customer.id,
+            status: {
+              in: [
+                "PAID",
+                "SUPPLIER_PENDING",
+                "SUPPLIER_ORDERED",
+                "SHIPPED",
+                "DELIVERED",
+              ],
+            },
+          },
+        });
+        firstOrderOk = previousPaid === 0;
+      }
+      if (firstOrderOk) {
+        discount =
+          found.type === "PERCENT"
+            ? Math.floor((subtotal * found.value) / 100)
+            : Math.min(found.value, subtotal);
+        coupon = { id: found.id, code: found.code };
+      } else {
+        redirect(`${back}&erro=cupom`);
+      }
     } else {
       redirect(`${back}&erro=cupom`);
     }
