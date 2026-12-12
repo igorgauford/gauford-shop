@@ -236,7 +236,7 @@ export default async function LojaPage({
           </button>
         </form>
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div id="categorias" className="mt-5 flex scroll-mt-6 flex-wrap gap-2">
           <Link href="/loja" className={chip(!selected && !searchParams.destaques)}>
             Todos
           </Link>
