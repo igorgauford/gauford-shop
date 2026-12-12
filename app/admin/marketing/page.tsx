@@ -63,6 +63,72 @@ export default async function MarketingPage() {
         },
       }),
     ]);
+  const now = Date.now();
+  const since24h = new Date(now - 24 * 3600 * 1000);
+  const since7d = new Date(now - 7 * 24 * 3600 * 1000);
+  const since30d = new Date(now - 30 * 24 * 3600 * 1000);
+  const [
+    visits24h,
+    visits7d,
+    visits30d,
+    sessions30d,
+    adsVisits30d,
+    topRegions,
+    topPages,
+    deviceGroups,
+    sourceGroups,
+  ] = await Promise.all([
+    db.visit.count({ where: { createdAt: { gte: since24h } } }),
+    db.visit.count({ where: { createdAt: { gte: since7d } } }),
+    db.visit.count({ where: { createdAt: { gte: since30d } } }),
+    db.visit.findMany({
+      where: { createdAt: { gte: since30d } },
+      select: { sessionId: true },
+      distinct: ["sessionId"],
+    }),
+    db.visit.count({
+      where: {
+        createdAt: { gte: since30d },
+        OR: [
+          { gclid: { not: null } },
+          { utmMedium: { in: ["cpc", "ppc", "paid", "ads", "display"] } },
+        ],
+      },
+    }),
+    db.visit.groupBy({
+      by: ["region"],
+      where: { createdAt: { gte: since30d }, region: { not: null } },
+      _count: { _all: true },
+    }),
+    db.visit.groupBy({
+      by: ["path"],
+      where: { createdAt: { gte: since30d } },
+      _count: { _all: true },
+    }),
+    db.visit.groupBy({
+      by: ["device"],
+      where: { createdAt: { gte: since30d } },
+      _count: { _all: true },
+    }),
+    db.visit.groupBy({
+      by: ["utmSource"],
+      where: { createdAt: { gte: since30d }, utmSource: { not: null } },
+      _count: { _all: true },
+    }),
+  ]);
+  const topRegionsSorted = [...topRegions]
+    .sort((a, b) => b._count._all - a._count._all)
+    .slice(0, 8);
+  const topPagesSorted = [...topPages]
+    .sort((a, b) => b._count._all - a._count._all)
+    .slice(0, 8);
+  const deviceSorted = [...deviceGroups].sort(
+    (a, b) => b._count._all - a._count._all,
+  );
+  const sourceSorted = [...sourceGroups]
+    .sort((a, b) => b._count._all - a._count._all)
+    .slice(0, 8);
+
   const platforms = getPlatformStatus();
   const receitaPaga = ((paidAgg._sum.totalCents || 0) / 100).toLocaleString(
     "pt-BR",
@@ -146,6 +212,120 @@ export default async function MarketingPage() {
               Receita não é lucro — CAC, ROAS e CPA aparecem aqui quando as
               contas de anúncios forem conectadas.
             </p>
+          </div>
+        </div>
+
+        <h3 className="mt-6 font-semibold text-[#0b1f3a]">
+          Visitas ao site (estatística própria)
+        </h3>
+        <p className="mt-1 text-sm text-slate-500">
+          Contagem das páginas vistas por visitantes que aceitaram os
+          cookies de estatística (LGPD) — por isso os números são uma
+          amostra do tráfego real, não o total absoluto. Visitas de anúncio
+          são as que chegam com marcação de campanha (gclid do Google ou
+          utm_medium de mídia paga). Região vem da rede de entrega
+          (Cloudflare) e pode vir vazia em parte das visitas.
+        </p>
+        <div className="mt-4 grid gap-4 text-sm md:grid-cols-4">
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs uppercase tracking-wide text-slate-500">
+              Páginas vistas (24h)
+            </p>
+            <p className="mt-1 text-xl font-bold text-[#0b1f3a]">
+              {visits24h}
+            </p>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs uppercase tracking-wide text-slate-500">
+              Páginas vistas (7 dias)
+            </p>
+            <p className="mt-1 text-xl font-bold text-[#0b1f3a]">{visits7d}</p>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs uppercase tracking-wide text-slate-500">
+              Visitantes (30 dias)
+            </p>
+            <p className="mt-1 text-xl font-bold text-[#0b1f3a]">
+              {sessions30d.length}
+            </p>
+            <p className="text-xs text-slate-500">
+              {visits30d} páginas vistas no período
+            </p>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs uppercase tracking-wide text-slate-500">
+              Visitas de anúncios (30 dias)
+            </p>
+            <p className="mt-1 text-xl font-bold text-[#0b1f3a]">
+              {adsVisits30d}
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-4 text-sm md:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg border border-slate-200 p-4">
+            <p className="mb-2 font-medium text-[#0b1f3a]">Regiões</p>
+            {topRegionsSorted.length === 0 ? (
+              <p className="text-xs text-slate-500">Sem dados ainda.</p>
+            ) : (
+              <ul className="space-y-1 text-xs">
+                {topRegionsSorted.map((r) => (
+                  <li key={r.region} className="flex justify-between">
+                    <span>{r.region}</span>
+                    <span className="font-semibold">{r._count._all}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="rounded-lg border border-slate-200 p-4">
+            <p className="mb-2 font-medium text-[#0b1f3a]">Origens (UTM)</p>
+            {sourceSorted.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Sem visitas com origem marcada ainda — o restante é acesso
+                direto ou busca orgânica.
+              </p>
+            ) : (
+              <ul className="space-y-1 text-xs">
+                {sourceSorted.map((s) => (
+                  <li key={s.utmSource} className="flex justify-between">
+                    <span>{s.utmSource}</span>
+                    <span className="font-semibold">{s._count._all}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="rounded-lg border border-slate-200 p-4">
+            <p className="mb-2 font-medium text-[#0b1f3a]">
+              Páginas mais vistas
+            </p>
+            {topPagesSorted.length === 0 ? (
+              <p className="text-xs text-slate-500">Sem dados ainda.</p>
+            ) : (
+              <ul className="space-y-1 text-xs">
+                {topPagesSorted.map((p) => (
+                  <li key={p.path} className="flex justify-between gap-2">
+                    <span className="truncate">{p.path}</span>
+                    <span className="font-semibold">{p._count._all}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="rounded-lg border border-slate-200 p-4">
+            <p className="mb-2 font-medium text-[#0b1f3a]">Dispositivos</p>
+            {deviceSorted.length === 0 ? (
+              <p className="text-xs text-slate-500">Sem dados ainda.</p>
+            ) : (
+              <ul className="space-y-1 text-xs">
+                {deviceSorted.map((d) => (
+                  <li key={d.device || "outro"} className="flex justify-between">
+                    <span>{d.device || "outro"}</span>
+                    <span className="font-semibold">{d._count._all}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>

@@ -534,3 +534,26 @@ model SmsRecoveryCode {
 
   @@index([customerId, createdAt])
 }
+
+// Visitas ao site (estatísticas próprias, painel admin) — registrada só
+// com consentimento de "statistics" do visitante (LGPD). Sem IP bruto:
+// guarda país/região/cidade dos cabeçalhos da CDN, dispositivo, origem
+// (referrer/UTM/gclid) e um id de sessão aleatório do navegador.
+model Visit {
+  id         Int      @id @default(autoincrement())
+  createdAt  DateTime @default(now())
+  path       String
+  sessionId  String
+  referrer   String?
+  utmSource  String?
+  utmMedium  String?
+  utmCampaign String?
+  gclid      String?
+  device     String?
+  country    String?
+  region     String?
+  city       String?
+
+  @@index([createdAt])
+  @@index([sessionId])
+}

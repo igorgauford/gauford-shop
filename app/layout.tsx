@@ -6,6 +6,7 @@ import { Providers } from "./providers";
 import CookieConsent from "@/components/cookies/CookieConsent";
 import SupportChat from "@/components/chat/SupportChat";
 import TrackingPixels from "@/components/marketing/TrackingPixels";
+import VisitTracker from "@/components/marketing/VisitTracker";
 import localFont from "next/font/local";
 
 const pixelFont = localFont({ src: "../public/fonts/PixAntiqua.ttf" });
@@ -41,6 +42,7 @@ export default function RootLayout({
           {children}
           <CookieConsent />
           <TrackingPixels />
+          <VisitTracker />
           <SupportChat />        </Providers>
       </body>
     </html>
