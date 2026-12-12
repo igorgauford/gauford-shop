@@ -44,6 +44,26 @@ async function tokenValid(
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Anti-robôs (páginas públicas): ferramentas de raspagem/download em
+  // massa se identificam no User-Agent (curl, wget, scripts, navegadores
+  // headless). Robôs legítimos (Google, Bing, prévias de link do
+  // WhatsApp/Facebook) NÃO usam essas assinaturas e seguem liberados.
+  // /api/ fica fora: webhooks e a rotina de sincronização usam clientes
+  // de servidor. /feed/ fica fora: o Google busca os feeds da loja.
+  if (!pathname.startsWith("/api/") && !pathname.startsWith("/feed/")) {
+    const ua = (req.headers.get("user-agent") || "").toLowerCase();
+    const BOT_UA =
+      "curl/|wget/|python-requests|python-urllib|go-http-client|scrapy|headlesschrome|phantomjs|selenium|puppeteer|playwright|libwww-perl|masscan|zgrab|okhttp";
+    const isBotTool =
+      ua.trim() === "" ||
+      BOT_UA.split("|").some((sig) => ua.includes(sig.replace("/", ""))) ||
+      ua.includes("curl/") ||
+      ua.includes("wget/");
+    if (isBotTool) {
+      return new NextResponse("Forbidden", { status: 403 });
+    }
+  }
+
   // Endereço antigo (*.onrender.com) → domínio oficial, 301 preservando o
   // caminho. Rotas /api/ NÃO são redirecionadas: webhooks do PagBank, a
   // rotina de sincronização e os retornos de login dependem delas.
