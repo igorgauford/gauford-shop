@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { pagbankEnv } from "@/lib/payment/pagbank";
 import { nupayEnabled } from "@/lib/payment/nupay";
 import { nowpaymentsEnabled } from "@/lib/payment/nowpayments";
+import { mercadopagoEnabled } from "@/lib/payment/mercadopago";
 import CheckoutDelivery from "@/components/checkout/CheckoutDelivery";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ const ERRORS: Record<string, string> = {
   cartao: "Pagamento com cartão não aprovado. Confira os dados do cartão ou pague com Pix.",
   nupay: "Não foi possível pagar com o NuPay agora (sem elegibilidade, sem saldo/limite no Nubank ou serviço indisponível). Escolha outra forma de pagamento.",
   cripto: "Não foi possível gerar a cobrança em criptomoedas agora. Tente novamente em instantes ou escolha outra forma de pagamento.",
+  mercadopago: "Não foi possível gerar a cobrança no Mercado Pago agora. Tente novamente em instantes ou escolha outra forma de pagamento.",
   endereco: "Escolha um endereço de entrega cadastrado para continuar.",
   tamanho: "Escolha o tamanho do produto para continuar.",
   cor: "Escolha a cor do produto para continuar.",
@@ -384,6 +386,19 @@ export default async function CheckoutPage({
                     paga da sua carteira ou exchange. A confirmação leva
                     alguns minutos (tempo da rede) e o pedido só é
                     confirmado depois que o pagamento é concluído.
+                  </p>
+                )}
+                {mercadopagoEnabled() && (
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input type="radio" name="payMethod" value="MERCADOPAGO" className="h-4 w-4" />
+                    Mercado Pago — Pix, cartão ou boleto
+                  </label>
+                )}
+                {mercadopagoEnabled() && (
+                  <p className="text-xs text-slate-500">
+                    Você é redirecionado ao Mercado Pago e paga com Pix,
+                    cartão de crédito ou boleto no ambiente deles. O pedido
+                    só é confirmado depois que o pagamento é aprovado.
                   </p>
                 )}
               </div>

@@ -88,6 +88,7 @@ enum PaymentMethod {
   BOLETO
   CRYPTO
   NUPAY
+  MERCADOPAGO
 }
 
 model Supplier {

@@ -180,6 +180,34 @@ export default async function CheckoutSuccessPage({
               compra escolhendo outra forma de pagamento.
             </p>
           )}
+          {!paid &&
+            pay?.provider === "MERCADOPAGO" &&
+            pay?.status === "PENDING" &&
+            pay?.redirectUrl && (
+              <div className="mt-5">
+                <p className="font-semibold">
+                  Falta pagar no Mercado Pago:
+                </p>
+                <p className="mt-2 text-sm text-slate-600">
+                  Toque no botão para abrir a página segura do Mercado Pago
+                  e pagar com Pix, cartão de crédito ou boleto. Depois da
+                  aprovação, é só recarregar esta página.
+                </p>
+                <a
+                  href={pay.redirectUrl}
+                  className="mt-3 inline-block rounded bg-[#00b1ea] px-4 py-2 font-semibold text-white"
+                >
+                  Pagar com Mercado Pago
+                </a>
+              </div>
+            )}
+          {order.status === "CANCELLED" && pay?.provider === "MERCADOPAGO" && (
+            <p className="mt-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+              O pagamento no Mercado Pago foi cancelado, e este pedido foi
+              cancelado. Você pode refazer a compra escolhendo outra forma
+              de pagamento.
+            </p>
+          )}
           {paid && (
             <p className="mt-4 rounded bg-green-50 px-3 py-2 text-sm text-green-700">
               Recebemos seu pagamento. Seu pedido entrou em processamento e o

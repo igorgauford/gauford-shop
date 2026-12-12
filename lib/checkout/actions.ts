@@ -21,6 +21,10 @@ import {
   createNowpaymentsInvoice,
   nowpaymentsEnabled,
 } from "@/lib/payment/nowpayments";
+import {
+  createMercadopagoPreference,
+  mercadopagoEnabled,
+} from "@/lib/payment/mercadopago";
 import { pixDiscountCents } from "@/lib/checkout/pix-discount";
 import { restoreStockAndCoupon, syncOrderPayment } from "@/lib/payment/sync";
 
@@ -59,7 +63,9 @@ export async function createMarketplaceOrder(formData: FormData) {
         ? "NUPAY"
         : payMethodRaw === "CRYPTO" && nowpaymentsEnabled()
           ? "CRYPTO"
-          : "PIX";
+          : payMethodRaw === "MERCADOPAGO" && mercadopagoEnabled()
+            ? "MERCADOPAGO"
+            : "PIX";
 
   const back = singleId
     ? `/checkout?produto=${singleId}&qtd=${singleQty}${
@@ -324,7 +330,9 @@ export async function createMarketplaceOrder(formData: FormData) {
               ? "NUPAY"
               : payMethod === "CRYPTO"
                 ? "NOWPAYMENTS"
-                : "PAGBANK",
+                : payMethod === "MERCADOPAGO"
+                  ? "MERCADOPAGO"
+                  : "PAGBANK",
           referenceId: code,
           method: payMethod,
           status: "PENDING",
@@ -382,8 +390,38 @@ export async function createMarketplaceOrder(formData: FormData) {
 
   let nupayRedirectUrl: string | undefined;
   let cryptoRedirectUrl: string | undefined;
+  let mercadopagoRedirectUrl: string | undefined;
   try {
-    if (payMethod === "CRYPTO") {
+    if (payMethod === "MERCADOPAGO") {
+      const preference = await createMercadopagoPreference({
+        reference: code,
+        items: apiItems.map((i) => ({
+          title: i.name,
+          quantity: i.quantity,
+          unitPriceCents: i.unitAmountCents,
+        })),
+        payerName: name,
+        payerEmail: email,
+        notificationUrl: `${base}api/payment/mercadopago`,
+        backUrl: `${base}checkout/sucesso?pedido=${code}`,
+      });
+      await db.payment.update({
+        where: { id: order.payments[0].id },
+        data: {
+          providerOrderId: preference.id,
+          redirectUrl: preference.initPoint,
+        },
+      });
+      await db.integrationLog.create({
+        data: {
+          supplierId: first.supplierId,
+          scope: "payment",
+          level: "INFO",
+          message: `Pedido ${code} criado (${lines.length} item(ns)); preferência Mercado Pago (Checkout Pro) criada, aguardando pagamento.`,
+        },
+      });
+      mercadopagoRedirectUrl = preference.initPoint;
+    } else if (payMethod === "CRYPTO") {
       const invoice = await createNowpaymentsInvoice({
         reference: code,
         amountCents: total,
@@ -537,7 +575,9 @@ export async function createMarketplaceOrder(formData: FormData) {
             ? "nupay"
             : payMethod === "CRYPTO"
               ? "cripto"
-              : "pagbank"
+              : payMethod === "MERCADOPAGO"
+                ? "mercadopago"
+                : "pagbank"
       }`,
     );
   }
@@ -545,5 +585,6 @@ export async function createMarketplaceOrder(formData: FormData) {
   if (!singleId) writeCart([]);
   if (nupayRedirectUrl) redirect(nupayRedirectUrl);
   if (cryptoRedirectUrl) redirect(cryptoRedirectUrl);
+  if (mercadopagoRedirectUrl) redirect(mercadopagoRedirectUrl);
   redirect(`/checkout/sucesso?pedido=${code}`);
 }
