@@ -12,6 +12,9 @@ import localFont from "next/font/local";
 const pixelFont = localFont({ src: "../public/fonts/PixAntiqua.ttf" });
 
 export const metadata: Metadata = {
+  verification: {
+    google: "hOlV_znuxkma1Fi-BJZbsPOTCbw1NaVdpOBQ5yRtJHo",
+  },
   title: {
     default: siteConfig.name,
     template: `%s - ${siteConfig.name}`,
