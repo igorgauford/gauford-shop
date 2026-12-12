@@ -11,6 +11,11 @@ import {
   toggleEvent,
 } from "@/lib/marketing/actions";
 import { can } from "@/lib/permissions";
+import {
+  getFeedProducts,
+  getPlatformStatus,
+  SITE_URL,
+} from "@/lib/marketing/feed";
 
 export const dynamic = "force-dynamic";
 
@@ -34,17 +39,116 @@ export default async function MarketingPage() {
   const session = getAdminSession();
   if (!session || !can(session.role, "MARKETING")) return <AccessDenied />;
 
-  const [events, coupons, banners] = await Promise.all([
-    db.event.findMany({ orderBy: { startsAt: "desc" } }),
-    db.coupon.findMany({ orderBy: { createdAt: "desc" } }),
-    db.banner.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }),
-  ]);
+  const [events, coupons, banners, feedProducts, paidAgg, paidCount] =
+    await Promise.all([
+      db.event.findMany({ orderBy: { startsAt: "desc" } }),
+      db.coupon.findMany({ orderBy: { createdAt: "desc" } }),
+      db.banner.findMany({
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      }),
+      getFeedProducts(),
+      db.order.aggregate({
+        where: {
+          status: {
+            in: ["PAID", "SUPPLIER_PENDING", "SUPPLIER_ORDERED", "SHIPPED", "DELIVERED"],
+          },
+        },
+        _sum: { totalCents: true },
+      }),
+      db.order.count({
+        where: {
+          status: {
+            in: ["PAID", "SUPPLIER_PENDING", "SUPPLIER_ORDERED", "SHIPPED", "DELIVERED"],
+          },
+        },
+      }),
+    ]);
+  const platforms = getPlatformStatus();
+  const receitaPaga = ((paidAgg._sum.totalCents || 0) / 100).toLocaleString(
+    "pt-BR",
+    { style: "currency", currency: "BRL" },
+  );
 
   return (
     <div>
       <h1 className="mb-4 text-2xl font-bold text-[#0b1f3a]">
         Marketing e cupons
       </h1>
+
+      <div className="mb-6 rounded-xl bg-white p-5 shadow">
+        <h2 className="font-semibold text-[#0b1f3a]">
+          Central de Marketing e Publicidade
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Feeds de produtos gerados do catálogo real (somente itens ativos,
+          com estoque e margem mínima de 10%), gerados na hora a partir do catálogo — preço ou estoque mudou, o feed muda junto.
+          Nenhuma campanha é criada nem há gasto com anúncios sem a aprovação
+          explícita do responsável. Pixels de plataformas só carregam com o
+          ID configurado <em>e</em> o consentimento de marketing do visitante
+          (LGPD).
+        </p>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          {platforms.map((p) => (
+            <div key={p.key} className="rounded-lg border border-slate-200 p-4">
+              <p className="font-medium text-[#0b1f3a]">{p.name}</p>
+              <p className="mt-1 text-xs text-slate-500">{p.status}</p>
+              <p className="mt-2 text-xs">
+                Feed ({p.feedFormat}):{" "}
+                <a
+                  className="font-medium text-blue-700 underline"
+                  href={p.feedUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {SITE_URL}
+                  {p.feedUrl}
+                </a>{" "}
+                — {feedProducts.length} produtos
+              </p>
+              <p className="mt-1 text-xs">
+                {p.pixelLabel}:{" "}
+                {p.pixel ? (
+                  <span className="font-semibold text-green-700">
+                    ID configurado
+                  </span>
+                ) : (
+                  <span className="font-semibold text-amber-700">
+                    aguardando ID
+                  </span>
+                )}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-4 text-sm md:grid-cols-3">
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs uppercase tracking-wide text-slate-500">
+              Produtos no feed
+            </p>
+            <p className="mt-1 text-xl font-bold text-[#0b1f3a]">
+              {feedProducts.length}
+            </p>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs uppercase tracking-wide text-slate-500">
+              Pedidos pagos (loja)
+            </p>
+            <p className="mt-1 text-xl font-bold text-[#0b1f3a]">{paidCount}</p>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs uppercase tracking-wide text-slate-500">
+              Receita de pedidos pagos
+            </p>
+            <p className="mt-1 text-xl font-bold text-[#0b1f3a]">
+              {receitaPaga}
+            </p>
+            <p className="text-xs text-slate-500">
+              Receita não é lucro — CAC, ROAS e CPA aparecem aqui quando as
+              contas de anúncios forem conectadas.
+            </p>
+          </div>
+        </div>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">

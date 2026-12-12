@@ -1,0 +1,206 @@
+/**
+ * Feed de produtos para publicidade (Google Merchant Center, Meta Catalog,
+ * TikTok Catalog) — Fase 2 da Central de Marketing.
+ *
+ * Regras (spec do Igor, 2026-12-11):
+ * - Somente produtos ACTIVE e com estoque (stock = 0 fica fora; stock NULL =
+ *   estoque não controlado, entra como disponível).
+ * - Nunca anunciar produto com margem insuficiente: margem registrada
+ *   abaixo de 10% fica fora do feed.
+ * - Todo anúncio aponta para a página do produto em gauford.com.br —
+ *   nunca para marketplace externo.
+ * - Dados reais do catálogo: título, descrição, foto de capa, preço de
+ *   venda atual, categoria e marca. Nada é inventado.
+ */
+import { db } from "@/lib/db";
+
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_WEBSITE_URL || "https://gauford.com.br"
+).replace(/\/$/, "");
+
+export const MIN_FEED_MARGIN_PERCENT = 10;
+
+export interface FeedProduct {
+  sku: string;
+  title: string;
+  description: string;
+  link: string;
+  imageLink: string;
+  priceBRL: string; // "123.90"
+  availability: "in_stock";
+  condition: "new";
+  brand: string;
+  categoryName: string;
+}
+
+function stripHtml(s: string): string {
+  return s
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export async function getFeedProducts(): Promise<FeedProduct[]> {
+  const products = await db.marketplaceProduct.findMany({
+    where: {
+      status: "ACTIVE",
+      NOT: { stock: 0 },
+      imageUrl: { not: null },
+    },
+    include: { categoryRef: { select: { name: true } } },
+    orderBy: { id: "asc" },
+  });
+
+  return products
+    .filter(
+      (p) =>
+        p.marginPercent == null ||
+        p.marginPercent >= MIN_FEED_MARGIN_PERCENT,
+    )
+    .map((p) => ({
+      sku: p.sku,
+      title: p.title,
+      description: stripHtml(p.description || p.title).slice(0, 5000),
+      link: `${SITE_URL}/loja/${p.id}`,
+      imageLink: p.imageUrl as string,
+      priceBRL: (p.salePriceCents / 100).toFixed(2),
+      availability: "in_stock" as const,
+      condition: "new" as const,
+      brand: (p.brand || "Gauford").trim(),
+      categoryName: p.categoryRef?.name || "Loja",
+    }));
+}
+
+function xmlEscape(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+/** Google Merchant Center — RSS 2.0 com namespace g:. */
+export async function buildGoogleFeedXml(): Promise<string> {
+  const items = await getFeedProducts();
+  const body = items
+    .map(
+      (p) => `    <item>
+      <g:id>${xmlEscape(p.sku)}</g:id>
+      <title>${xmlEscape(p.title)}</title>
+      <description>${xmlEscape(p.description)}</description>
+      <link>${xmlEscape(p.link)}</link>
+      <g:image_link>${xmlEscape(p.imageLink)}</g:image_link>
+      <g:price>${p.priceBRL} BRL</g:price>
+      <g:availability>${p.availability}</g:availability>
+      <g:condition>${p.condition}</g:condition>
+      <g:brand>${xmlEscape(p.brand)}</g:brand>
+      <g:google_product_category>${xmlEscape(p.categoryName)}</g:google_product_category>
+    </item>`,
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Gauford Shop</title>
+    <link>${SITE_URL}</link>
+    <description>Catálogo de produtos da Gauford Shop</description>
+${body}
+  </channel>
+</rss>
+`;
+}
+
+function csvCell(s: string): string {
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+/** Meta (Facebook/Instagram) Catalog — CSV. */
+export async function buildMetaFeedCsv(): Promise<string> {
+  const items = await getFeedProducts();
+  const header =
+    "id,title,description,availability,condition,price,link,image_link,brand,google_product_category";
+  const lines = items.map((p) =>
+    [
+      p.sku,
+      p.title,
+      p.description,
+      p.availability,
+      p.condition,
+      `${p.priceBRL} BRL`,
+      p.link,
+      p.imageLink,
+      p.brand,
+      p.categoryName,
+    ]
+      .map(csvCell)
+      .join(","),
+  );
+  return [header, ...lines].join("\n") + "\n";
+}
+
+/** TikTok Catalog — CSV. */
+export async function buildTiktokFeedCsv(): Promise<string> {
+  const items = await getFeedProducts();
+  const header =
+    "sku_id,title,description,availability,condition,price,link,image_link,brand,google_product_category";
+  const lines = items.map((p) =>
+    [
+      p.sku,
+      p.title,
+      p.description,
+      p.availability,
+      p.condition,
+      `${p.priceBRL} BRL`,
+      p.link,
+      p.imageLink,
+      p.brand,
+      p.categoryName,
+    ]
+      .map(csvCell)
+      .join(","),
+  );
+  return [header, ...lines].join("\n") + "\n";
+}
+
+/** Status honesto das plataformas — nada é "conectado" sem conta real. */
+export function getPlatformStatus() {
+  const metaPixel = !!process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  const tiktokPixel = !!process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID;
+  const ga4 = !!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  return [
+    {
+      key: "google",
+      name: "Google Merchant Center / Google Ads",
+      feedUrl: "/feed/google",
+      feedFormat: "XML (RSS 2.0)",
+      pixel: ga4,
+      pixelLabel: "Google Analytics 4",
+      status: ga4
+        ? "Feed pronto e medição configurada — conta do Merchant Center ainda precisa ser conectada pelo responsável"
+        : "Feed pronto — aguardando criação da conta no Merchant Center e o ID de medição",
+    },
+    {
+      key: "meta",
+      name: "Meta Ads (Facebook / Instagram)",
+      feedUrl: "/feed/meta",
+      feedFormat: "CSV (catálogo)",
+      pixel: metaPixel,
+      pixelLabel: "Meta Pixel",
+      status: metaPixel
+        ? "Feed pronto e pixel configurado — catálogo ainda precisa ser conectado no Gerenciador de Comércio"
+        : "Feed pronto — aguardando criação do catálogo no Meta Business e o ID do pixel",
+    },
+    {
+      key: "tiktok",
+      name: "TikTok Ads",
+      feedUrl: "/feed/tiktok",
+      feedFormat: "CSV (catálogo)",
+      pixel: tiktokPixel,
+      pixelLabel: "TikTok Pixel",
+      status: tiktokPixel
+        ? "Feed pronto e pixel configurado — catálogo ainda precisa ser conectado no TikTok Ads Manager"
+        : "Feed pronto — aguardando criação da conta no TikTok Ads e o ID do pixel",
+    },
+  ];
+}
