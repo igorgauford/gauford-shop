@@ -52,13 +52,21 @@ export async function middleware(req: NextRequest) {
   // de servidor. /feed/ fica fora: o Google busca os feeds da loja.
   if (!pathname.startsWith("/api/") && !pathname.startsWith("/feed/")) {
     const ua = (req.headers.get("user-agent") || "").toLowerCase();
+    // Robôs de busca e verificação legítimos passam sempre.
+    const GOOD_BOT =
+      "googlebot|adsbot-google|google-inspectiontool|storebot-google|mediapartners-google|googleother|bingbot|facebookexternalhit|whatsapp|twitterbot|linkedinbot";
+    const isGoodBot = GOOD_BOT.split("|").some((sig) => ua.includes(sig));
     const BOT_UA =
       "curl/|wget/|python-requests|python-urllib|go-http-client|scrapy|headlesschrome|phantomjs|selenium|puppeteer|playwright|libwww-perl|masscan|zgrab|okhttp";
+    // UA vazio NÃO é mais bloqueado: o verificador de páginas do Merchant
+    // Center busca as páginas do produto sem User-Agent padrão, e esse
+    // bloqueio reprovou 402 produtos no Google (dez/2026). As ferramentas
+    // de raspagem seguem bloqueadas pelas assinaturas acima.
     const isBotTool =
-      ua.trim() === "" ||
-      BOT_UA.split("|").some((sig) => ua.includes(sig.replace("/", ""))) ||
-      ua.includes("curl/") ||
-      ua.includes("wget/");
+      !isGoodBot &&
+      (BOT_UA.split("|").some((sig) => ua.includes(sig.replace("/", ""))) ||
+        ua.includes("curl/") ||
+        ua.includes("wget/"));
     if (isBotTool) {
       return new NextResponse("Forbidden", { status: 403 });
     }
