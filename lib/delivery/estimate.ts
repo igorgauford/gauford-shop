@@ -59,13 +59,27 @@ export interface DeliveryEstimate {
 }
 
 /** Soma `n` dias úteis (seg–sex) a partir de `from`. */
+/** Feriados nacionais fixos (MM-DD). Móveis (Carnaval, Sexta Santa, Corpus
+ *  Christi) ficam fora por ora — as faixas já têm folga. */
+const FIXED_HOLIDAYS = new Set([
+  "01-01", "04-21", "05-01", "09-07", "10-12",
+  "11-02", "11-15", "11-20", "12-25",
+]);
+
+function isFixedHoliday(d: Date): boolean {
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return FIXED_HOLIDAYS.has(`${mm}-${dd}`);
+}
+
+/** Soma `n` dias úteis (seg–sex, sem feriados nacionais fixos) a partir de `from`. */
 export function addBusinessDays(from: Date, n: number): Date {
   const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   let added = 0;
   while (added < n) {
     d.setDate(d.getDate() + 1);
     const day = d.getDay();
-    if (day !== 0 && day !== 6) added++;
+    if (day !== 0 && day !== 6 && !isFixedHoliday(d)) added++;
   }
   return d;
 }
