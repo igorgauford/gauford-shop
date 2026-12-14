@@ -269,7 +269,31 @@ export async function createMarketplaceOrder(formData: FormData) {
         });
         firstOrderOk = previousPaid === 0;
       }
-      if (firstOrderOk) {
+      // Regra do Igor (2026-12-14): cupom de primeira compra só pode ser
+      // USADO uma vez por CPF. A checagem é pelo cpfHmac do cliente (e não
+      // só pela conta): se este CPF já tem pedido PAGO com este cupom,
+      // não usa de novo — mesmo que o pedido antigo tenha saído da conta
+      // atual ou o status da conta tenha mudado.
+      let cpfOnceOk = true;
+      if (found.firstOrderOnly && customer.cpfHmac) {
+        const usedByCpf = await db.order.count({
+          where: {
+            couponCode: found.code,
+            status: {
+              in: [
+                "PAID",
+                "SUPPLIER_PENDING",
+                "SUPPLIER_ORDERED",
+                "SHIPPED",
+                "DELIVERED",
+              ],
+            },
+            customer: { cpfHmac: customer.cpfHmac },
+          },
+        });
+        cpfOnceOk = usedByCpf === 0;
+      }
+      if (firstOrderOk && cpfOnceOk) {
         discount =
           found.type === "PERCENT"
             ? Math.floor((subtotal * found.value) / 100)
