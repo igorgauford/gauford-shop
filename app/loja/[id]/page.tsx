@@ -14,6 +14,7 @@ import { parseColors, parseOptionImages, parseVariants } from "@/lib/cart";
 import PriceInfo, { StockBadge } from "@/components/shop/PriceInfo";
 import DeliveryEstimator from "@/components/shop/DeliveryEstimator";
 import { oldPriceOf } from "@/lib/shop/queries";
+import { sanitizeDescription } from "@/lib/marketing/feed-cleanup";
 
 export const dynamic = "force-dynamic";
 
@@ -195,7 +196,7 @@ export default async function ProductPage({
               ))}
             {product.description && (
               <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-600">
-                {product.description}
+                {sanitizeDescription(product.description)}
               </p>
             )}
 
