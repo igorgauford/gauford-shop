@@ -160,7 +160,7 @@ export default function SiteFooter() {
     <footer className="border-t border-white/10 bg-[#081830] text-slate-300">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm">
-          <span className="font-bold text-white">GAUFORD GAMING SHOP</span>
+          <span className="font-bold text-white">GAUFORD SHOP</span>
           <br />
           <span className="text-slate-400">
             Pix, cartão, boleto e criptomoedas · Rastreio em todos os pedidos
@@ -236,7 +236,7 @@ export default function SiteFooter() {
             Atendimento: suporte@gauford.com.br
           </p>
           <p className="mt-2">
-            © {new Date().getFullYear()} Gauford Gaming Shop. Todos os direitos
+            © {new Date().getFullYear()} Gauford Shop. Todos os direitos
             reservados.
           </p>
         </div>

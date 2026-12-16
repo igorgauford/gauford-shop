@@ -57,7 +57,7 @@ export const FAQ: FaqEntry[] = [
       "formas de pagamento",
     ],
     answer:
-      "Na loja, o pagamento é por Pix ou cartão de crédito pelo PagBank. Pagando com Pix, você ganha 5% de desconto sobre o valor dos produtos. No cartão, dá pra parcelar em até 12x — as parcelas aparecem no checkout antes de você confirmar.",
+      "Na loja, o pagamento é por Pix, cartão de crédito, boleto ou criptomoedas, pelos gateways oficiais PagBank, Mercado Pago e NOWPayments. Pagando com Pix, você ganha 5% de desconto sobre o valor dos produtos. No cartão, dá pra parcelar em até 12x — as parcelas aparecem no checkout antes de você confirmar.",
     actions: [{ label: "Ver a loja", href: "/loja" }],
   },
   {
@@ -157,7 +157,7 @@ export const FAQ: FaqEntry[] = [
       "quero cancelar",
     ],
     answer:
-      "Pedido pago e ainda não despachado pode ser cancelado com reembolso integral — é só pedir pelo Suporte. Os reembolsos aprovados são feitos pelo PagBank, pelo mesmo meio de pagamento da compra, e o prazo de estorno segue as regras do PagBank e do seu banco.",
+      "Pedido pago e ainda não despachado pode ser cancelado com reembolso integral — é só pedir pelo Suporte. Os reembolsos aprovados são feitos pelo mesmo meio de pagamento usado na compra (PagBank, Mercado Pago ou NOWPayments), e o prazo de estorno segue as regras do gateway e do seu banco.",
     actions: SUPPORT_ACTIONS,
   },
   {

@@ -101,7 +101,7 @@ const BENEFITS = [
   {
     icon: "💳",
     title: "Pix ou cartão",
-    text: "Pague com Pix ou cartão de crédito pelo PagBank, com confirmação automática do pagamento.",
+    text: "Pague com Pix, cartão de crédito, boleto ou criptomoedas (PagBank, Mercado Pago e NOWPayments), com confirmação automática do pagamento.",
   },
   {
     icon: "🚚",

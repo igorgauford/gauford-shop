@@ -6,7 +6,7 @@ export default function PrivacidadePage() {
   return (
     <InstitutionalPage title="Política de privacidade">
       <p>
-        Esta política explica quais dados a Gauford Gaming Shop coleta, para
+        Esta política explica quais dados a Gauford Shop coleta, para
         quê, e quais são os seus direitos, conforme a Lei Geral de Proteção de
         Dados (LGPD — Lei nº 13.709/2018).
       </p>
@@ -39,9 +39,10 @@ export default function PrivacidadePage() {
           Cookies adicionais (preferências, estatísticas e marketing) só são
           ativados com o seu consentimento, que fica registrado com data e
           versão do aviso e pode ser consultado, alterado ou revogado a
-          qualquer momento em “Configurações de cookies”, no rodapé. Hoje a
-          loja não usa nenhuma ferramenta de rastreamento ou publicidade de
-          terceiros.
+          qualquer momento em “Configurações de cookies”, no rodapé. Com o
+          seu consentimento, usamos ferramentas de medição e publicidade dos
+          parceiros oficiais (Google, Meta e TikTok) apenas para estatísticas
+          e campanhas da própria loja — sem vender seus dados.
         </li>
       </ul>
       <h2>Para que usamos</h2>
@@ -57,9 +58,9 @@ export default function PrivacidadePage() {
       <h2>Com quem compartilhamos</h2>
       <ul>
         <li>
-          PagBank: processa o pagamento (recebe os dados necessários à
-          cobrança). Os dados do cartão vão direto ao PagBank — não passam
-          nem ficam guardados na loja.
+          PagBank, Mercado Pago e NOWPayments: processam o pagamento (recebem
+          os dados necessários à cobrança). Os dados do cartão vão direto ao
+          gateway de pagamento — não passam nem ficam guardados na loja.
         </li>
         <li>
           Fornecedor e transportadora do produto: recebem nome, endereço e

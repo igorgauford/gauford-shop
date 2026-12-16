@@ -32,12 +32,12 @@ export default function ContatoPage() {
       <h2>Instagram</h2>
       <p>
         <a
-          href="https://instagram.com/igor_gaufordd"
+          href="https://instagram.com/gaufordshop"
           target="_blank"
           rel="noreferrer"
           className="font-semibold text-emerald-400 underline"
         >
-          @igor_gaufordd
+          @gaufordshop
         </a>{" "}
         — novidades da loja e bastidores.
       </p>

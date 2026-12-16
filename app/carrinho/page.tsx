@@ -215,8 +215,9 @@ export default async function CartPage() {
                 Finalizar compra
               </Link>
               <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                Pagamento via PagBank: Pix (com {PIX_DISCOUNT_PERCENT}% de
-                desconto) ou cartão de crédito.
+                Pagamento via PagBank, Mercado Pago ou NOWPayments: Pix (com{" "}
+                {PIX_DISCOUNT_PERCENT}% de desconto), cartão de crédito, boleto
+                ou criptomoedas.
               </p>
             </aside>
           </div>

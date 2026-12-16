@@ -8,14 +8,14 @@ export default function EntregaPage() {
       <h2>Como funciona</h2>
       <p>
         Os produtos da loja são fornecidos por parceiros selecionados. Quando o
-        PagBank confirma o seu pagamento, o pedido entra em processamento: a
+        pagamento é confirmado, o pedido entra em processamento: a
         gente encomenda o produto ao fornecedor, que prepara e despacha para o
         endereço informado na compra.
       </p>
       <h2>Prazos</h2>
       <p>
         Cada produto mostra o prazo estimado na própria página, contado em dias
-        a partir da confirmação do pagamento. O prazo é uma estimativa do
+        úteis a partir da confirmação do pagamento. O prazo é uma estimativa do
         fornecedor e da transportadora e pode variar em feriados e períodos de
         grande demanda.
       </p>

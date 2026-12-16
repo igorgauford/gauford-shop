@@ -27,9 +27,9 @@ export default function TrocasPage() {
       </p>
       <h2>Reembolso</h2>
       <p>
-        Reembolsos aprovados são feitos pelo PagBank, pelo mesmo meio de
-        pagamento da compra, e o prazo de estorno segue as regras do PagBank e
-        do seu banco. Pedidos pagos e ainda não despachados podem ser
+        Reembolsos aprovados são feitos pelo mesmo meio de pagamento usado na
+        compra (PagBank, Mercado Pago ou NOWPayments), e o prazo de estorno
+        segue as regras do gateway e do seu banco. Pedidos pagos e ainda não despachados podem ser
         cancelados com reembolso integral.
       </p>
     </InstitutionalPage>

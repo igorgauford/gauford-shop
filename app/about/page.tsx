@@ -8,17 +8,17 @@ export default function AboutPage() {
     <div>
       <ShopHeader />
       <main className="mx-auto max-w-6xl px-4 pb-16 text-slate-100">
-        <h1 className="mt-4 text-3xl font-bold">Sobre a Gauford Gaming Shop</h1>
+        <h1 className="mt-4 text-3xl font-bold">Sobre a Gauford Shop</h1>
 
         <div className="mt-6 space-y-4 rounded-xl bg-slate-900/70 p-6 text-sm leading-relaxed text-slate-200">
           <p>
-            A <strong>Gauford Gaming Shop</strong> é a loja do Gauford: nasceu na
+            A <strong>Gauford Shop</strong> é a loja do Gauford: nasceu na
             comunidade gamer e cresceu para um marketplace completo, com produtos
             de fornecedores parceiros selecionados — sempre com o mesmo cuidado de quem joga e
             conhece a comunidade.
           </p>
           <p>
-            Aqui você compra com <strong>Pix ou cartão de crédito pelo PagBank</strong>, acompanha seu pedido em tempo
+            Aqui você compra com <strong>Pix, cartão de crédito, boleto ou criptomoedas (PagBank, Mercado Pago e NOWPayments)</strong>, acompanha seu pedido em tempo
             real em <strong>Meus pedidos</strong> e recebe o código de rastreio assim que o
             produto é despachado. Cada produto mostra preço, disponibilidade e prazo estimado
             antes da compra, sem surpresa.

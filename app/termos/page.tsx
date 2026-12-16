@@ -6,12 +6,12 @@ export default function TermosPage() {
   return (
     <InstitutionalPage title="Termos de uso">
       <p>
-        Ao comprar na Gauford Gaming Shop, você concorda com estes termos. Leia
+        Ao comprar na Gauford Shop, você concorda com estes termos. Leia
         com atenção — eles explicam como a loja funciona.
       </p>
       <h2>1. A loja</h2>
       <p>
-        A Gauford Gaming Shop vende produtos de fornecedores
+        A Gauford Shop vende produtos de fornecedores
         parceiros selecionados. Cada produto mostra preço, disponibilidade e
         prazo estimado de entrega antes da compra.
       </p>
@@ -24,9 +24,10 @@ export default function TermosPage() {
       </p>
       <h2>3. Pagamento</h2>
       <p>
-        O pagamento é processado pelo PagBank. Na loja, aceitamos Pix e
-        cartão de crédito: o pedido
-        só entra em processamento após a confirmação do pagamento pelo PagBank.
+        O pagamento é processado pelos gateways oficiais PagBank, Mercado
+        Pago e NOWPayments. Na loja, aceitamos Pix, cartão de crédito, boleto
+        e criptomoedas: o pedido
+        só entra em processamento após a confirmação do pagamento pelo gateway.
         Um Pix gerado e não pago dentro do prazo é cancelado automaticamente,
         sem nenhuma cobrança.
       </p>

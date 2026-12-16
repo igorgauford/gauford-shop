@@ -319,7 +319,8 @@ export default async function ProductPage({
               </p>
             )}
             <p className="mt-3 text-xs text-slate-400">
-              Pagamento via PagBank (Pix ou cartão de crédito). Você recebe o
+              Pagamento via PagBank, Mercado Pago ou NOWPayments (Pix, cartão,
+              boleto ou criptomoedas). Você recebe o
               código de rastreio assim que o pedido for despachado.
             </p>
           </div>

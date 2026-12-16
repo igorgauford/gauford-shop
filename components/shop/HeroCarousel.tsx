@@ -13,9 +13,9 @@ export interface HeroBanner {
 
 const DEFAULT_SLIDE: HeroBanner = {
   id: 0,
-  title: "Gauford Gaming Shop",
+  title: "Gauford Shop",
   subtitle:
-    "Preço claro, compra protegida e rastreio em tempo real. Pague com Pix ou cartão de crédito pelo PagBank.",
+    "Preço claro, compra protegida e rastreio em tempo real. Pague com Pix, cartão, boleto ou criptomoedas.",
   imageUrl: null,
   linkUrl: "/loja",
 };

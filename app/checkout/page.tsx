@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import ShopHeader from "@/components/shop/ShopHeader";
+import SiteFooter from "@/components/shop/SiteFooter";
 import { createMarketplaceOrder } from "@/lib/checkout/actions";
 import {
   PIX_DISCOUNT_PERCENT,
@@ -206,6 +207,7 @@ export default async function CheckoutPage({
             )}
           </div>
         </main>
+        <SiteFooter />
       </div>
     );
   }
@@ -493,7 +495,8 @@ export default async function CheckoutPage({
               Confirmar e pagar
             </button>
             <p className="mt-3 text-xs leading-relaxed text-slate-400">
-              Pagamento processado pelo PagBank. No Pix, geramos o código na
+              Pagamento processado pelos gateways oficiais PagBank, Mercado
+              Pago e NOWPayments. No Pix, geramos o código na
               próxima tela; no cartão, a confirmação é imediata.
             </p>
             {!singleId && (
@@ -509,6 +512,7 @@ export default async function CheckoutPage({
           </aside>
         </form>
       </main>
+      <SiteFooter />
     </div>
   );
 }
