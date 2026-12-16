@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171a21"/>
+      <stop offset="1" stop-color="#2a475e"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1200" height="1200" rx="48" fill="url(#bg)"/>
+  <circle cx="1010" cy="190" r="150" fill="#66c0f4" opacity="0.28"/><circle cx="1105" cy="330" r="78" fill="#1b78c0" opacity="0.28"/><circle cx="945" cy="120" r="52" fill="#ffffff" opacity="0.28"/>
+  <circle cx="150" cy="1030" r="190" fill="#66c0f4" opacity="0.14"/>
+  <rect x="430" y="215" width="340" height="74" rx="37" fill="#66c0f4"/>
+  <text x="600" y="266" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="42" font-weight="bold" letter-spacing="6" fill="#0b0b0b">GIFT CARD</text>
+  <text x="600" y="420" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="118" font-weight="bold" fill="#ffffff">Steam</text><text x="600" y="548" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="118" font-weight="bold" fill="#ffffff">Wallet</text>
+  <text x="600" y="702" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="42" fill="#e8e8e8">Código digital • Conta brasileira</text>
+  <rect x="350" y="986" width="500" height="3" fill="#ffffff" opacity="0.35"/>
+  <text x="600" y="1052" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="bold" letter-spacing="10" fill="#ffffff">GAUFORD SHOP</text>
+</svg>
