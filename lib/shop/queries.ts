@@ -9,41 +9,69 @@ import { db } from "@/lib/db";
  * data voltam como texto apos o cache — nenhuma tela chama metodos de
  * Date nesses dados (so ordenacao/leitura de valores).
  */
-const cacheOpts = { tags: ["catalog"], revalidate: 60 };
+// 2026-12-18 (cota do Neon): 60s fazia qualquer visita espacada mais de
+// 1 min repuxar o catalogo do banco. 15 min + selecao enxuta (cardSelect)
+// cortam a transferencia em mais de 10x. Mudanca feita direto no banco
+// (rotina de estoque) aparece na vitrine em ate 15 min; a pagina do
+// produto continua sem cache, entao preco/estoque dela sao sempre atuais.
+const cacheOpts = { tags: ["catalog"], revalidate: 900 };
 
-const includeCard = {
-  categoryRef: true,
-  priceHistory: { orderBy: { createdAt: "desc" as const }, take: 2 },
+
+/**
+ * Selecao enxuta para a LISTAGEM da loja: so os campos que o card usa.
+ * Antes a consulta trazia a linha inteira (descricao longa, externalProof
+ * com avaliacoes, specs etc.) dos ~700 produtos a cada navegacao — era a
+ * causa da lentidao ao abrir categorias e da sensacao de menu travado.
+ */
+const cardSelect = {
+  id: true,
+  title: true,
+  imageUrl: true,
+  salePriceCents: true,
+  brand: true,
+  categoryId: true,
+  stock: true,
+  estimatedDays: true,
+  featured: true,
+  groupLabel: true,
+  groupOrder: true,
+  createdAt: true,
+  categoryRef: { select: { name: true } },
+  priceHistory: {
+    orderBy: { createdAt: "desc" as const },
+    take: 2,
+    select: { salePriceCents: true },
+  },
 };
 
 /** Produtos em destaque (Tesouros). */
-async function featuredQuery(limit = 8) {
+async function featuredQuery() {
   return db.marketplaceProduct.findMany({
     where: { status: "ACTIVE", featured: true },
     orderBy: [{ updatedAt: "desc" }],
-    take: limit,
-    include: includeCard,
+    take: 24,
+    select: cardSelect,
   });
 }
 
 /** Ofertas: preço atual menor que o registro anterior de preço. */
-async function offersQuery(limit = 8) {
+async function offersQuery() {
   const products = await db.marketplaceProduct.findMany({
     where: { status: "ACTIVE" },
     orderBy: [{ updatedAt: "desc" }],
     take: 60,
-    include: includeCard,
+    select: cardSelect,
   });
   return products
     .filter((p) => {
       const prev = p.priceHistory[1];
       return prev && prev.salePriceCents > p.salePriceCents;
     })
-    .slice(0, limit);
+    .slice(0, 24);
 }
 
 /** Mais vendidos: quantidade vendida em pedidos não cancelados. */
-async function bestSellersQuery(limit = 8) {
+async function bestSellersQuery() {
   const items = await db.orderItem.findMany({
     select: {
       productId: true,
@@ -58,20 +86,20 @@ async function bestSellersQuery(limit = 8) {
   }
   const products = await db.marketplaceProduct.findMany({
     where: { status: "ACTIVE" },
-    include: includeCard,
+    select: cardSelect,
   });
   return products
     .sort((a, b) => (sold.get(b.id) || 0) - (sold.get(a.id) || 0))
-    .slice(0, limit);
+    .slice(0, 24);
 }
 
 /** Novidades: cadastrados mais recentemente. */
-async function newestQuery(limit = 8) {
+async function newestQuery() {
   return db.marketplaceProduct.findMany({
     where: { status: "ACTIVE" },
     orderBy: [{ createdAt: "desc" }],
-    take: limit,
-    include: includeCard,
+    take: 24,
+    select: cardSelect,
   });
 }
 
@@ -115,10 +143,17 @@ export function oldPriceOf(p: {
     : null;
 }
 
-export const getFeatured = unstable_cache(featuredQuery, ["catalog-featured"], cacheOpts);
-export const getOffers = unstable_cache(offersQuery, ["catalog-offers"], cacheOpts);
-export const getBestSellers = unstable_cache(bestSellersQuery, ["catalog-best-sellers"], cacheOpts);
-export const getNewest = unstable_cache(newestQuery, ["catalog-newest"], cacheOpts);
+// Uma entrada de cache por secao (antes cada limite — 8, 20, 24 — era uma
+// consulta separada: a home puxava "mais vendidos", o catalogo inteiro,
+// DUAS vezes por revalidacao).
+const featuredCached = unstable_cache(featuredQuery, ["catalog-featured"], cacheOpts);
+const offersCached = unstable_cache(offersQuery, ["catalog-offers"], cacheOpts);
+const bestSellersCached = unstable_cache(bestSellersQuery, ["catalog-best-sellers"], cacheOpts);
+const newestCached = unstable_cache(newestQuery, ["catalog-newest"], cacheOpts);
+export const getFeatured = async (limit = 8) => (await featuredCached()).slice(0, limit);
+export const getOffers = async (limit = 8) => (await offersCached()).slice(0, limit);
+export const getBestSellers = async (limit = 8) => (await bestSellersCached()).slice(0, limit);
+export const getNewest = async (limit = 8) => (await newestCached()).slice(0, limit);
 
 /** Banners ativos da home. */
 export const getActiveBanners = unstable_cache(
@@ -203,31 +238,6 @@ export const getAllActiveCategories = unstable_cache(
   cacheOpts,
 );
 
-/**
- * Selecao enxuta para a LISTAGEM da loja: so os campos que o card usa.
- * Antes a consulta trazia a linha inteira (descricao longa, externalProof
- * com avaliacoes, specs etc.) dos ~700 produtos a cada navegacao — era a
- * causa da lentidao ao abrir categorias e da sensacao de menu travado.
- */
-const cardSelect = {
-  id: true,
-  title: true,
-  imageUrl: true,
-  salePriceCents: true,
-  brand: true,
-  categoryId: true,
-  stock: true,
-  featured: true,
-  groupLabel: true,
-  groupOrder: true,
-  createdAt: true,
-  categoryRef: { select: { name: true } },
-  priceHistory: {
-    orderBy: { createdAt: "desc" as const },
-    take: 2,
-    select: { salePriceCents: true },
-  },
-};
 
 /** Todos os produtos ACTIVE com os dados do card (pagina da loja filtra em memoria). */
 export const getAllActiveProducts = unstable_cache(

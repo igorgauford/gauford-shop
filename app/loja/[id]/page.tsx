@@ -112,9 +112,21 @@ export default async function ProductPage({
         },
         orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
         take: 4,
-        include: {
-          categoryRef: true,
-          priceHistory: { orderBy: { createdAt: "desc" }, take: 2 },
+        // So os campos do card (cota do Neon, 2026-12-18).
+        select: {
+          id: true,
+          title: true,
+          imageUrl: true,
+          salePriceCents: true,
+          estimatedDays: true,
+          stock: true,
+          brand: true,
+          categoryRef: { select: { name: true } },
+          priceHistory: {
+            orderBy: { createdAt: "desc" },
+            take: 2,
+            select: { salePriceCents: true },
+          },
         },
       })
     : [];

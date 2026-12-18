@@ -12,6 +12,8 @@
  * - Dados reais do catálogo: título, descrição, foto de capa, preço de
  *   venda atual, categoria e marca. Nada é inventado.
  */
+import { unstable_cache } from "next/cache";
+
 import { db } from "@/lib/db";
 import {
   GOOGLE_FEED_EXCLUDED_SKUS,
@@ -46,7 +48,7 @@ function stripHtml(s: string): string {
     .trim();
 }
 
-export async function getFeedProducts(): Promise<FeedProduct[]> {
+async function feedProductsQuery(): Promise<FeedProduct[]> {
   const products = await db.marketplaceProduct.findMany({
     where: {
       status: "ACTIVE",
@@ -55,7 +57,19 @@ export async function getFeedProducts(): Promise<FeedProduct[]> {
       OR: [{ stock: null }, { stock: { gt: 0 } }],
       imageUrl: { not: null },
     },
-    include: { categoryRef: { select: { name: true } } },
+    // So as colunas do feed (2026-12-18, cota do Neon): antes vinha a linha
+    // inteira de ~900 produtos — specs, externalProof, variantes, custos.
+    select: {
+      id: true,
+      sku: true,
+      title: true,
+      description: true,
+      imageUrl: true,
+      salePriceCents: true,
+      brand: true,
+      marginPercent: true,
+      categoryRef: { select: { name: true } },
+    },
     orderBy: { id: "asc" },
   });
 
@@ -82,6 +96,14 @@ export async function getFeedProducts(): Promise<FeedProduct[]> {
       categoryName: p.categoryRef?.name || "Loja",
     }));
 }
+
+// Cache de 1h (tag "catalog"): Google/Meta/TikTok e qualquer robô batendo
+// nos feeds nao repuxam o catalogo do banco a cada visita. Conteudo igual;
+// preco/estoque novo entra no feed em ate 1h (o Google ja busca 1x/dia).
+export const getFeedProducts = unstable_cache(feedProductsQuery, ["feed-products"], {
+  tags: ["catalog"],
+  revalidate: 3600,
+});
 
 function xmlEscape(s: string): string {
   return s
